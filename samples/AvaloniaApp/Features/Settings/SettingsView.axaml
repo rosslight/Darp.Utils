@@ -4,33 +4,68 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:AvaloniaApp.Features.Settings"
              xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls"
+             xmlns:darp="clr-namespace:Darp.Utils.Avalonia.Controls;assembly=Darp.Utils.Avalonia"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="700"
              x:Class="AvaloniaApp.Features.Settings.SettingsView"
              x:DataType="vm:SettingsViewModel">
-    <controls:PageLayout Title="{CompiledBinding I18N.Settings_Title}">
-        <HeaderedContentControl Classes="section" Header="{CompiledBinding I18N.Settings_Personalization}">
-            <Border Classes="card">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="{CompiledBinding I18N.Settings_Theme_Header}" />
-                        <ComboBox MinWidth="200"
-                                  AutomationProperties.Name="{CompiledBinding I18N.Settings_Theme_Header}"
-                                  ItemsSource="{CompiledBinding Themes}"
+    <UserControl.Styles>
+        <Style Selector="darp|SettingsCard ComboBox">
+            <Setter Property="MinWidth" Value="200" />
+        </Style>
+    </UserControl.Styles>
+
+    <controls:PageLayout Title="{CompiledBinding I18N.Settings_Title}"
+                         Description="{CompiledBinding I18N.Settings_Description}">
+        <StackPanel Spacing="24">
+            <HeaderedContentControl Classes="section" Header="{CompiledBinding I18N.Settings_Personalization}">
+                <StackPanel Spacing="4">
+                    <darp:SettingsCard Header="{CompiledBinding I18N.Settings_Theme_Header}"
+                                       Description="{CompiledBinding I18N.Settings_Theme_Description}">
+                        <ComboBox ItemsSource="{CompiledBinding Themes}"
                                   SelectedItem="{CompiledBinding Theme}"
                                   DisplayMemberBinding="{ReflectionBinding Name}" />
-                    </StackPanel>
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="{CompiledBinding I18N.Settings_Language_Header}" />
-                        <ComboBox MinWidth="200"
-                                  AutomationProperties.Name="{CompiledBinding I18N.Settings_Language_Header}"
-                                  ItemsSource="{CompiledBinding Languages}"
+                    </darp:SettingsCard>
+                    <darp:SettingsCard Header="{CompiledBinding I18N.Settings_Language_Header}"
+                                       Description="{CompiledBinding I18N.Settings_Language_Description}">
+                        <ComboBox ItemsSource="{CompiledBinding Languages}"
                                   SelectedItem="{CompiledBinding Language}"
                                   DisplayMemberBinding="{ReflectionBinding Name}" />
-                    </StackPanel>
+                    </darp:SettingsCard>
                 </StackPanel>
-            </Border>
-        </HeaderedContentControl>
+            </HeaderedContentControl>
+
+            <HeaderedContentControl Classes="section" Header="{CompiledBinding I18N.Settings_Editing}">
+                <StackPanel Spacing="4">
+                    <darp:SettingsExpander Header="{CompiledBinding I18N.Settings_Documents_Header}"
+                                           Description="{CompiledBinding I18N.Settings_Documents_Description}"
+                                           IsExpanded="True">
+                        <darp:SettingsCard Header="{CompiledBinding I18N.Settings_ReadOnly_Header}"
+                                           Description="{CompiledBinding I18N.Settings_ReadOnly_Description}">
+                            <ToggleSwitch IsChecked="{CompiledBinding IsReadOnly}"
+                                          OnContent="{CompiledBinding I18N.Common_On}"
+                                          OffContent="{CompiledBinding I18N.Common_Off}" />
+                        </darp:SettingsCard>
+                        <darp:SettingsCard Header="{CompiledBinding I18N.Settings_Signature_Header}"
+                                           Description="{CompiledBinding I18N.Settings_Signature_Description}"
+                                           ContentOrientation="Vertical"
+                                           HorizontalContentAlignment="Stretch">
+                            <TextBox Text="{CompiledBinding Signature}"
+                                     PlaceholderText="{CompiledBinding I18N.Settings_Signature_Placeholder}" />
+                        </darp:SettingsCard>
+                        <!-- A card without header shows only its content -->
+                        <darp:SettingsCard>
+                            <CheckBox Content="{CompiledBinding I18N.Settings_ShowTips}" IsChecked="{CompiledBinding ShowTips}" />
+                        </darp:SettingsCard>
+                    </darp:SettingsExpander>
+                    <!-- A clickable card is a button as a whole -->
+                    <darp:SettingsCard Header="{CompiledBinding I18N.Settings_Reset_Header}"
+                                       Description="{CompiledBinding I18N.Settings_Reset_Description}"
+                                       IsClickEnabled="True"
+                                       Command="{CompiledBinding ResetCommand}" />
+                </StackPanel>
+            </HeaderedContentControl>
+        </StackPanel>
     </controls:PageLayout>
 </UserControl>

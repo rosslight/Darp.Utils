@@ -6,6 +6,7 @@ using Avalonia.Styling;
 using AvaloniaApp.Localization;
 using AvaloniaApp.Shell;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 public sealed partial class SettingsViewModel : ViewModelBase
 {
@@ -41,6 +42,22 @@ public sealed partial class SettingsViewModel : ViewModelBase
         Application.Current!.RequestedThemeVariant = value.Value;
 
     partial void OnLanguageChanged(SettingOption<CultureInfo?> value) => I18N.Culture = value.Value;
+
+    [ObservableProperty]
+    public partial bool IsReadOnly { get; set; }
+
+    [ObservableProperty]
+    public partial string? Signature { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowTips { get; set; } = true;
+
+    [RelayCommand]
+    private void Reset()
+    {
+        Theme = Themes[0];
+        Language = Languages[0];
+    }
 }
 
 /// <summary> An option to select. Its name follows the language </summary>
