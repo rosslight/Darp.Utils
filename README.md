@@ -110,6 +110,45 @@ A collection of classes and methods to help reduce the boilerplate when working 
 - `ViewLocatorBase`: Resolve views at compile-time
 - `UserControlBase`, `WindowBase`: Add a `ViewModel` property to have typed access to the DataContext
 - `AvaloniaHelpers`: A collection of helper methods
+- `SettingsCard`, `SettingsExpander`: Settings controls in the style of the Windows Community Toolkit.
+  A card shows a setting with an icon, header, description and action. Set `IsClickEnabled` to make the whole card a button.
+  `ContentOrientation` places the action right of the header (`Horizontal`, default) or below it (`Vertical`).
+  Horizontal actions move below the header when the card is narrower than 476.
+  A card without header, description and icon only shows its content, aligned left, e.g. for check boxes.
+  The expander shows its items below the header when expanded. Cards inside it are shown as rows separated by dividers
+
+To use the controls, add `DarpUtilsStyles` after your base theme:
+```xml
+<Application.Styles>
+    <Fluent2Theme />
+    <darp:DarpUtilsStyles />
+</Application.Styles>
+```
+
+The controls use the Windows Fluent design tokens, e.g. `CardBackgroundFillColorDefaultBrush`.
+`Avalonia.Themes.Fluent2` and `FluentAvaloniaUI` define them. With `Avalonia.Themes.Fluent`, include them as well:
+```xml
+<Application.Resources>
+    <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceInclude Source="avares://Darp.Utils.Avalonia/Themes/FluentDesignTokens.axaml" />
+        </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+</Application.Resources>
+```
+
+Example:
+```xml
+<controls:SettingsExpander Header="Appearance" Description="Change how the app looks">
+    <controls:SettingsExpander.ActionButton>
+        <Button Content="Reset" />
+    </controls:SettingsExpander.ActionButton>
+    <controls:SettingsCard Header="Dark mode">
+        <ToggleSwitch />
+    </controls:SettingsCard>
+    <controls:SettingsCard Header="Colors" IsClickEnabled="True" Command="{Binding OpenColorsCommand}" />
+</controls:SettingsExpander>
+```
 
 ## Darp.Utils.ResxSourceGenerator
 [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.ResxSourceGenerator.svg)](https://www.nuget.org/packages/Darp.Utils.ResxSourceGenerator)

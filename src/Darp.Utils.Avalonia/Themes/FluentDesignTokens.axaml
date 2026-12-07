@@ -1,0 +1,36 @@
+<!--
+    The Windows Fluent design tokens used by the controls of this package, with the values of WinUI.
+    Avalonia.Themes.Fluent2 and FluentAvaloniaUI already define them.
+    Include this dictionary only when using a theme without them, e.g. Avalonia.Themes.Fluent.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#80F6F6F6" />
+            <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#0F000000" />
+            <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#80F9F9F9" />
+            <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#4DF9F9F9" />
+            <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#4DF9F9F9" />
+            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#0F000000" />
+            <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#29000000" />
+            <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#E4000000" />
+            <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#9E000000" />
+            <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#5C000000" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#0DFFFFFF" />
+            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#08FFFFFF" />
+            <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#19000000" />
+            <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#15FFFFFF" />
+            <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#08FFFFFF" />
+            <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#0BFFFFFF" />
+            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#12FFFFFF" />
+            <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#18FFFFFF" />
+            <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#C5FFFFFF" />
+            <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#5DFFFFFF" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

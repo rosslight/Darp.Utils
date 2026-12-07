@@ -1,0 +1,159 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Darp.Utils.Avalonia.Controls">
+    <Design.PreviewWith>
+        <StackPanel Width="600" Spacing="8" Margin="16">
+            <controls:SettingsCard Header="Header" Description="A description of the setting">
+                <ToggleSwitch />
+            </controls:SettingsCard>
+            <controls:SettingsCard Header="Vertical" Description="The content is below the header" ContentOrientation="Vertical">
+                <TextBox />
+            </controls:SettingsCard>
+            <controls:SettingsCard>
+                <CheckBox Content="Left aligned check box" />
+            </controls:SettingsCard>
+            <controls:SettingsCard Header="Clickable" Description="The whole card is a button" IsClickEnabled="True">
+                <controls:SettingsCard.HeaderIcon>
+                    <TextBlock Text="⚙" />
+                </controls:SettingsCard.HeaderIcon>
+            </controls:SettingsCard>
+        </StackPanel>
+    </Design.PreviewWith>
+
+    <!-- Brushes are the Windows Fluent design tokens, see Themes/FluentDesignTokens.axaml -->
+    <!-- The chevron of Avalonia.Themes.Fluent2 (ChevronRightPathData), available with every theme -->
+    <StreamGeometry x:Key="SettingsCardChevronRightPathData">M8.29289 4.29289C7.90237 4.68342 7.90237 5.31658 8.29289 5.70711L14.5858 12L8.29289 18.2929C7.90237 18.6834 7.90237 19.3166 8.29289 19.7071C8.68342 20.0976 9.31658 20.0976 9.70711 19.7071L16.7071 12.7071C17.0976 12.3166 17.0976 11.6834 16.7071 11.2929L9.70711 4.29289C9.31658 3.90237 8.68342 3.90237 8.29289 4.29289Z</StreamGeometry>
+
+    <ControlTheme x:Key="{x:Type controls:SettingsCard}" TargetType="controls:SettingsCard">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="MinWidth" Value="148" />
+        <Setter Property="MinHeight" Value="68" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="ActionIcon">
+            <Template>
+                <PathIcon Data="{DynamicResource SettingsCardChevronRightPathData}" />
+            </Template>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_Root"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <!-- Positions and visibilities that change with the layout are set by the styles below -->
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="*,Auto">
+                        <Viewbox Name="PART_HeaderIconHolder"
+                                 Grid.Column="0"
+                                 MaxWidth="20"
+                                 MaxHeight="20"
+                                 Margin="2,0,20,0">
+                            <ContentPresenter Name="PART_HeaderIconPresenter" Content="{TemplateBinding HeaderIcon}" />
+                        </Viewbox>
+                        <StackPanel Name="PART_HeaderPanel" Grid.Column="1" VerticalAlignment="Center">
+                            <ContentPresenter Name="PART_HeaderPresenter"
+                                              TextWrapping="Wrap"
+                                              Content="{TemplateBinding Header}" />
+                            <ContentPresenter Name="PART_DescriptionPresenter"
+                                              FontSize="12"
+                                              Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                              TextWrapping="Wrap"
+                                              IsVisible="{TemplateBinding Description, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                              Content="{TemplateBinding Description}" />
+                        </StackPanel>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <Viewbox Name="PART_ActionIconHolder"
+                                 Grid.Column="3"
+                                 Grid.RowSpan="2"
+                                 MaxWidth="13"
+                                 MaxHeight="13"
+                                 Margin="14,0,0,0"
+                                 VerticalAlignment="Center"
+                                 IsVisible="False"
+                                 ToolTip.Tip="{TemplateBinding ActionIconToolTip}">
+                            <ContentPresenter Name="PART_ActionIconPresenter" Content="{TemplateBinding ActionIcon}" />
+                        </Viewbox>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- Horizontal: the content is shown right of the header -->
+        <Style Selector="^ /template/ Viewbox#PART_HeaderIconHolder">
+            <Setter Property="IsVisible" Value="{Binding HeaderIcon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Style>
+        <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="2" />
+            <Setter Property="Margin" Value="24,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="HorizontalContentAlignment" Value="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource TemplatedParent}}" />
+        </Style>
+
+        <!-- Narrow cards move the content below the header. Very narrow cards hide the icon as well -->
+        <Style Selector="^[ContentOrientation=Horizontal]:narrow /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="^[ContentOrientation=Horizontal]:very-narrow /template/ Viewbox#PART_HeaderIconHolder">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- Vertical: the content is shown below the header -->
+        <Style Selector="^[ContentOrientation=Vertical] /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+
+        <!-- Without header, description and icon only the content is shown, aligned left. Wins over the layouts above -->
+        <Style Selector="^:content-only /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+
+        <Style Selector="^[IsClickEnabled=True][IsActionIconVisible=True] /template/ Viewbox#PART_ActionIconHolder">
+            <Setter Property="IsVisible" Value="{Binding ActionIcon, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Style>
+
+        <Style Selector="^[IsClickEnabled=True]:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}" />
+        </Style>
+
+        <Style Selector="^[IsClickEnabled=True]:pressed">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <Style Selector="^:disabled">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDisabledBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+            <Style Selector="^ /template/ ContentPresenter#PART_DescriptionPresenter">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>
