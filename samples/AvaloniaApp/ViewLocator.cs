@@ -1,16 +1,19 @@
 namespace AvaloniaApp;
 
 using Avalonia.Controls;
-using AvaloniaApp.ViewModels;
+using AvaloniaApp.Features.Dialogs;
+using AvaloniaApp.Features.Settings;
+using AvaloniaApp.Features.Validation;
 using Darp.Utils.Avalonia;
-using Views;
 
-public class ViewLocator : ViewLocatorBase<ViewModelBase>
+public class ViewLocator : ViewLocatorBase<IViewModelBase>
 {
-    protected override Control? Build(ViewModelBase viewModel) =>
+    protected override Control? Build(IViewModelBase viewModel) =>
         viewModel switch
         {
-            MainWindowViewModel vm => new MainWindow { ViewModel = vm },
+            SettingsViewModel vm => new SettingsView { ViewModel = vm },
+            SignUpViewModel vm => new ValidationView { ViewModel = vm },
+            DialogsViewModel vm => new DialogsView { ViewModel = vm },
             _ => null,
         };
 }

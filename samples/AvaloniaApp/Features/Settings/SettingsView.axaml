@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:AvaloniaApp.Features.Settings"
+             xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="700"
+             x:Class="AvaloniaApp.Features.Settings.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+    <controls:PageLayout Title="{CompiledBinding I18N.Settings_Title}">
+        <HeaderedContentControl Classes="section" Header="{CompiledBinding I18N.Settings_Personalization}">
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{CompiledBinding I18N.Settings_Theme_Header}" />
+                        <ComboBox MinWidth="200"
+                                  AutomationProperties.Name="{CompiledBinding I18N.Settings_Theme_Header}"
+                                  ItemsSource="{CompiledBinding Themes}"
+                                  SelectedItem="{CompiledBinding Theme}"
+                                  DisplayMemberBinding="{ReflectionBinding Name}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{CompiledBinding I18N.Settings_Language_Header}" />
+                        <ComboBox MinWidth="200"
+                                  AutomationProperties.Name="{CompiledBinding I18N.Settings_Language_Header}"
+                                  ItemsSource="{CompiledBinding Languages}"
+                                  SelectedItem="{CompiledBinding Language}"
+                                  DisplayMemberBinding="{ReflectionBinding Name}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </HeaderedContentControl>
+    </controls:PageLayout>
+</UserControl>

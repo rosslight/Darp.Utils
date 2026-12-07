@@ -11,13 +11,103 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
-  <data name="Asd" xml:space="preserve">
-    <value>DE: Asd3</value>
+  <data name="App.Title" xml:space="preserve">
+    <value>Darp.Utils-Beispiel</value>
   </data>
-    <data name="Asd.F" xml:space="preserve">
-        <value>DE: Asd {0}</value>
-    </data>
-    <data name="Asd.Ff" xml:space="preserve">
-        <value>DE: Asd {f} {ff}</value>
-    </data>
+  <data name="Common.Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Einstellungen</value>
+  </data>
+  <data name="Settings.Personalization" xml:space="preserve">
+    <value>Personalisierung</value>
+  </data>
+  <data name="Settings.Theme.Header" xml:space="preserve">
+    <value>App-Design</value>
+  </data>
+  <data name="Settings.UseSystemSetting" xml:space="preserve">
+    <value>Systemeinstellung verwenden</value>
+  </data>
+  <data name="Settings.Theme.Light" xml:space="preserve">
+    <value>Hell</value>
+  </data>
+  <data name="Settings.Theme.Dark" xml:space="preserve">
+    <value>Dunkel</value>
+  </data>
+  <data name="Settings.Language.Header" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
+  <data name="Validation.Title" xml:space="preserve">
+    <value>Validierung</value>
+  </data>
+  <data name="Validation.Description" xml:space="preserve">
+    <value>Ein Formular, das von generiertem Code ohne Reflection validiert wird.</value>
+  </data>
+  <data name="Validation.UserName" xml:space="preserve">
+    <value>Benutzername</value>
+  </data>
+  <data name="Validation.Email" xml:space="preserve">
+    <value>E-Mail</value>
+  </data>
+  <data name="Validation.Password" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
+  <data name="Validation.ConfirmPassword" xml:space="preserve">
+    <value>Passwort wiederholen</value>
+  </data>
+  <data name="Validation.SignUp" xml:space="preserve">
+    <value>Registrieren</value>
+  </data>
+  <data name="Validation.SignedUp" xml:space="preserve">
+    <value>{name} ist registriert</value>
+  </data>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>Gib einen Wert ein</value>
+  </data>
+  <data name="Validation.InvalidEmail" xml:space="preserve">
+    <value>Gib eine gültige E-Mail-Adresse ein</value>
+  </data>
+  <data name="Validation.TooShort" xml:space="preserve">
+    <value>Verwende mindestens {1} Zeichen</value>
+  </data>
+  <data name="Validation.PasswordMismatch" xml:space="preserve">
+    <value>Die Passwörter stimmen nicht überein</value>
+  </data>
+  <data name="Dialogs.Title" xml:space="preserve">
+    <value>Dialoge</value>
+  </data>
+  <data name="Dialogs.Description" xml:space="preserve">
+    <value>Dialoge von Darp.Utils.Dialog, angezeigt als Inhaltsdialoge von FluentAvalonia.</value>
+  </data>
+  <data name="Dialogs.MessageBox.Header" xml:space="preserve">
+    <value>Meldung</value>
+  </data>
+  <data name="Dialogs.MessageBox.Message" xml:space="preserve">
+    <value>Dies ist eine Meldung.</value>
+  </data>
+  <data name="Dialogs.Input.Header" xml:space="preserve">
+    <value>Eingabe</value>
+  </data>
+  <data name="Dialogs.Input.Message" xml:space="preserve">
+    <value>Gib einen Namen ein</value>
+  </data>
+  <data name="Dialogs.Input.TooLong" xml:space="preserve">
+    <value>Verwende höchstens 10 Zeichen</value>
+  </data>
+  <data name="Dialogs.Input.Result" xml:space="preserve">
+    <value>Hallo, {name}!</value>
+  </data>
+  <data name="Dialogs.SignIn.Header" xml:space="preserve">
+    <value>Anmelden</value>
+  </data>
+  <data name="Dialogs.AutoClose.Header" xml:space="preserve">
+    <value>Automatisch schließen</value>
+  </data>
+  <data name="Dialogs.AutoClose.Message" xml:space="preserve">
+    <value>Dieser Dialog schließt in zwei Sekunden.</value>
+  </data>
 </root>

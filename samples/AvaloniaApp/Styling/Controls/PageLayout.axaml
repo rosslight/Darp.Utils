@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls">
+    <Design.PreviewWith>
+        <controls:PageLayout Width="600" Height="300" Title="Page title" Description="What the page is about.">
+            <Border Classes="card" Height="120" />
+        </controls:PageLayout>
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="{x:Type controls:PageLayout}" TargetType="controls:PageLayout">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <DockPanel MaxWidth="1000" Margin="36,28,36,36">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24" Spacing="4">
+                            <TextBlock Classes="title" Text="{TemplateBinding Title}" />
+                            <TextBlock Classes="secondary"
+                                       Text="{TemplateBinding Description}"
+                                       IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          VerticalAlignment="Top"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </DockPanel>
+                </ScrollViewer>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

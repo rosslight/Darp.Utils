@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:shell="clr-namespace:AvaloniaApp.Shell"
+        mc:Ignorable="d"
+        d:DesignWidth="1000"
+        d:DesignHeight="700"
+        x:Class="AvaloniaApp.Shell.MainWindow"
+        x:DataType="shell:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="{CompiledBinding I18N.App_Title}"
+        Width="1000"
+        Height="700"
+        MinWidth="640"
+        MinHeight="300"
+        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+    <!-- A pane with the pages on the left, the selected page on a raised layer on the right -->
+    <Grid ColumnDefinitions="220,*">
+        <ListBox Name="Navigation" Classes="navigation" Margin="4,8" SelectedIndex="0">
+            <ListBoxItem Content="{CompiledBinding I18N.Settings_Title}" Tag="{CompiledBinding Settings}" />
+            <ListBoxItem Content="{CompiledBinding I18N.Validation_Title}" Tag="{CompiledBinding Validation}" />
+            <ListBoxItem Content="{CompiledBinding I18N.Dialogs_Title}" Tag="{CompiledBinding Dialogs}" />
+        </ListBox>
+        <Border Grid.Column="1"
+                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1,1,0,0"
+                CornerRadius="8,0,0,0">
+            <!-- The view of the page is found by the ViewLocator -->
+            <ContentControl Content="{ReflectionBinding #Navigation.SelectedItem.Tag}" />
+        </Border>
+    </Grid>
+</Window>

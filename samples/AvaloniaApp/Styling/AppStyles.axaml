@@ -1,0 +1,57 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.PreviewWith>
+        <StackPanel Width="320" Margin="20" Spacing="12">
+            <TextBlock Classes="title" Text="Title" />
+            <HeaderedContentControl Classes="section" Header="Section">
+                <Border Classes="card">
+                    <TextBlock Classes="secondary" Text="Secondary text explains what the card is about." />
+                </Border>
+            </HeaderedContentControl>
+        </StackPanel>
+    </Design.PreviewWith>
+
+    <!-- The type ramp of Windows: Title (28) for pages, BodyStrong (14 semibold) for sections -->
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.body-strong">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Supporting text -->
+    <Style Selector=":is(TextBlock).secondary">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The surface that groups related content on a page -->
+    <Style Selector="Border.card">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+    </Style>
+
+    <!-- A part of a page under a heading. Cards in a section are 4 apart, sections 24 -->
+    <Style Selector="HeaderedContentControl.section">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="body-strong" Text="{TemplateBinding Header}" />
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- The pages of the window. The list has no surface of its own -->
+    <Style Selector="ListBox.navigation">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+</Styles>

@@ -1,4 +1,4 @@
-namespace AvaloniaApp.ViewModels;
+namespace AvaloniaApp.Shell;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using Darp.Utils.Avalonia;
