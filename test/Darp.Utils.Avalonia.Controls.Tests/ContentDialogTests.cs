@@ -82,6 +82,28 @@ public sealed class ContentDialogTests
     }
 
     [AvaloniaFact]
+    public async Task CloseButtonClick_WhilePrimaryClickIsPending_ShouldClose()
+    {
+        Window window = CreateWindow();
+        var dialog = new ContentDialog { PrimaryButtonText = "Primary", CloseButtonText = "Close" };
+        var completion = new TaskCompletionSource();
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            ContentDialogButtonClickDeferral deferral = args.GetDeferral();
+            await completion.Task;
+            deferral.Complete();
+        };
+        Task<ContentDialogResult> task = Show(dialog, window);
+
+        Click(window, GetButton(dialog, "PART_PrimaryButton"));
+        Click(window, GetButton(dialog, "PART_CloseButton"));
+
+        (await task).ShouldBe(ContentDialogResult.None);
+        completion.SetResult();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
     public async Task Escape_ShouldCloseLikeCloseButton()
     {
         Window window = CreateWindow();

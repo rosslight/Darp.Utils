@@ -216,6 +216,34 @@ public sealed class AvaloniaDialogServiceTests
     }
 
     [AvaloniaFact]
+    public async Task CloseButtonClick_WhilePrimaryCallbackRuns_ShouldCancelCallback()
+    {
+        Window window = CreateWindow();
+        var builder = new AvaloniaContentDialogBuilder<int>("Title", 42, window);
+        CancellationToken callbackToken = default;
+        builder
+            .SetPrimaryButton(
+                "Primary",
+                onClick: async (_, token) =>
+                {
+                    callbackToken = token;
+                    await Task.Delay(Timeout.Infinite, token);
+                    return true;
+                }
+            )
+            .SetCloseButton("Close");
+        DialogAwaitable<int> dialog = Show(builder);
+
+        Click(window, GetButton(builder, "PART_PrimaryButton"));
+        Click(window, GetButton(builder, "PART_CloseButton"));
+        ContentDialogResult<int> result = await dialog;
+        Dispatcher.UIThread.RunJobs();
+
+        result.Result.ShouldBe(ContentDialogResult.None);
+        callbackToken.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
     public async Task SetClosingOnEscape_False_ShouldKeepDialogOpenOnEscape()
     {
         Window window = CreateWindow();

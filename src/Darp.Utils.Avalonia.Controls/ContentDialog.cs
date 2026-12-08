@@ -72,7 +72,8 @@ public sealed class ContentDialog : ContentControl
     private Button? _closeButton;
     private UniformGrid? _commandSpace;
     private TaskCompletionSource<ContentDialogResult>? _showing;
-    private TaskCompletionSource<ContentDialogResult>? _clickPendingFor;
+    private TaskCompletionSource<ContentDialogResult>? _submitPendingFor;
+    private TaskCompletionSource<ContentDialogResult>? _closePendingFor;
     private TopLevel? _topLevel;
     private IInputElement? _previousFocus;
 
@@ -263,11 +264,16 @@ public sealed class ContentDialog : ContentControl
 
     private void OnCloseButtonClick(object? sender, RoutedEventArgs e) => OnButtonClick(ContentDialogButton.Close);
 
+    private ref TaskCompletionSource<ContentDialogResult>? PendingFor(bool isClose) =>
+        ref isClose ? ref _closePendingFor : ref _submitPendingFor;
+
     // A click handler can keep the dialog open, also after asynchronous work with a deferral
     private async void OnButtonClick(ContentDialogButton button)
     {
-        // Clicks wait for a pending click of the same showing. A click of an earlier showing does not block
-        if (_showing is not { } showing || _clickPendingFor == showing)
+        // A pending click of the same showing blocks clicks of its kind. A pending primary or secondary click
+        // does not block the close button, so the user can cancel its work. A click of an earlier showing does not block
+        var isClose = button is not (ContentDialogButton.Primary or ContentDialogButton.Secondary);
+        if (_showing is not { } showing || PendingFor(isClose) == showing)
             return;
         var args = new ContentDialogButtonClickEventArgs();
         EventHandler<ContentDialogButtonClickEventArgs>? handler = button switch
@@ -276,7 +282,7 @@ public sealed class ContentDialog : ContentControl
             ContentDialogButton.Secondary => SecondaryButtonClick,
             _ => CloseButtonClick,
         };
-        _clickPendingFor = showing;
+        PendingFor(isClose) = showing;
         try
         {
             handler?.Invoke(this, args);
@@ -284,8 +290,8 @@ public sealed class ContentDialog : ContentControl
         }
         finally
         {
-            if (_clickPendingFor == showing)
-                _clickPendingFor = null;
+            if (PendingFor(isClose) == showing)
+                PendingFor(isClose) = null;
         }
         // The dialog might have been hidden while waiting
         if (args.Cancel || showing != _showing)
