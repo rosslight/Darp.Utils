@@ -52,8 +52,8 @@
                                 Margin="0,0,8,0"
                                 Background="Transparent">
                             <PathIcon Name="PART_Chevron"
-                                      Width="8"
-                                      Height="8"
+                                      Width="11"
+                                      Height="11"
                                       Foreground="{TemplateBinding Foreground}"
                                       Data="{DynamicResource SettingsExpanderChevronDownPathData}">
                                 <PathIcon.Transitions>
@@ -78,7 +78,6 @@
         <Style Selector="^:pressed">
             <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
         <Style Selector="^:disabled">
             <Setter Property="Background" Value="{DynamicResource ControlFillColorDisabledBrush}" />

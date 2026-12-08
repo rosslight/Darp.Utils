@@ -40,7 +40,11 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="ActionIcon">
             <Template>
-                <PathIcon Data="{DynamicResource SettingsCardChevronRightPathData}" />
+                <!-- The margin makes it a 16 by 16 icon, so the holder shrinks it to the size of the WinUI chevron glyph -->
+                <PathIcon Width="7"
+                          Height="11"
+                          Margin="4.5,2.5"
+                          Data="{DynamicResource SettingsCardChevronRightPathData}" />
             </Template>
         </Setter>
         <Setter Property="Template">
