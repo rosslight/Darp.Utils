@@ -12,7 +12,6 @@ using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
-using ControlButton = Darp.Utils.Avalonia.Controls.ContentDialogButton;
 
 public sealed class AvaloniaDialogServiceTests
 {
@@ -33,21 +32,21 @@ public sealed class AvaloniaDialogServiceTests
 
         builder.Title.ShouldBe("Title");
         builder.Content.ShouldBe(42);
-        builder.Dialog.Content.ShouldBe(42);
+        builder.Dialog.DialogContent.ShouldBe(42);
     }
 
     [AvaloniaTheory]
-    [InlineData(ContentDialogButton.None, ControlButton.None)]
-    [InlineData(ContentDialogButton.Primary, ControlButton.Primary)]
-    [InlineData(ContentDialogButton.Secondary, ControlButton.Secondary)]
-    [InlineData(ContentDialogButton.Close, ControlButton.Close)]
-    public void SetDefaultButton_ShouldSetSameButtonOnDialog(ContentDialogButton button, ControlButton expected)
+    [InlineData(ContentDialogButton.None)]
+    [InlineData(ContentDialogButton.Primary)]
+    [InlineData(ContentDialogButton.Secondary)]
+    [InlineData(ContentDialogButton.Close)]
+    public void SetDefaultButton_ShouldSetSameButtonOnDialog(ContentDialogButton button)
     {
         var builder = new AvaloniaContentDialogBuilder<int>("Title", 42);
 
         builder.SetDefaultButton(button).ShouldBeSameAs(builder);
 
-        builder.Dialog.DefaultButton.ShouldBe(expected);
+        builder.Dialog.DefaultButton.ShouldBe(button);
     }
 
     [AvaloniaFact]
@@ -57,9 +56,9 @@ public sealed class AvaloniaDialogServiceTests
 
         builder.SetPrimaryButton("Primary").SetSecondaryButton("Secondary").SetCloseButton("Close");
 
-        builder.Dialog.PrimaryButtonText.ShouldBe("Primary");
-        builder.Dialog.SecondaryButtonText.ShouldBe("Secondary");
-        builder.Dialog.CloseButtonText.ShouldBe("Close");
+        GetButton(builder, ContentDialogButton.Primary).Content.ShouldBe("Primary");
+        GetButton(builder, ContentDialogButton.Secondary).Content.ShouldBe("Secondary");
+        GetButton(builder, ContentDialogButton.Close).Content.ShouldBe("Close");
     }
 
     [AvaloniaFact]
@@ -74,8 +73,8 @@ public sealed class AvaloniaDialogServiceTests
             .SetPrimaryButton("Primary", isPrimaryEnabled, (_, _) => Task.FromResult(++clicks > 1))
             .SetSecondaryButton("Secondary", isSecondaryEnabled);
         DialogAwaitable<int> dialog = Show(builder);
-        Button primary = GetButton(builder, "PART_PrimaryButton");
-        Button secondary = GetButton(builder, "PART_SecondaryButton");
+        Button primary = GetButton(builder, ContentDialogButton.Primary);
+        Button secondary = GetButton(builder, ContentDialogButton.Secondary);
 
         primary.IsEffectivelyEnabled.ShouldBeFalse();
         secondary.IsEffectivelyEnabled.ShouldBeTrue();
@@ -105,7 +104,7 @@ public sealed class AvaloniaDialogServiceTests
         isEnabled.OnNext(true);
         Dispatcher.UIThread.RunJobs();
 
-        GetButton(builder, "PART_PrimaryButton").IsEffectivelyEnabled.ShouldBeTrue();
+        GetButton(builder, ContentDialogButton.Primary).IsEffectivelyEnabled.ShouldBeTrue();
         dialog.Dispose();
         await dialog;
     }
@@ -123,10 +122,13 @@ public sealed class AvaloniaDialogServiceTests
     }
 
     [AvaloniaTheory]
-    [InlineData("PART_PrimaryButton", ContentDialogResult.Primary)]
-    [InlineData("PART_SecondaryButton", ContentDialogResult.Secondary)]
-    [InlineData("PART_CloseButton", ContentDialogResult.None)]
-    public async Task ButtonClick_ShouldCallHandlerAndCloseWithResult(string buttonName, ContentDialogResult expected)
+    [InlineData(ContentDialogButton.Primary, ContentDialogResult.Primary)]
+    [InlineData(ContentDialogButton.Secondary, ContentDialogResult.Secondary)]
+    [InlineData(ContentDialogButton.Close, ContentDialogResult.None)]
+    public async Task ButtonClick_ShouldCallHandlerAndCloseWithResult(
+        ContentDialogButton button,
+        ContentDialogResult expected
+    )
     {
         Window window = CreateWindow();
         var builder = new AvaloniaContentDialogBuilder<int>("Title", 42, window);
@@ -144,7 +146,7 @@ public sealed class AvaloniaDialogServiceTests
             );
 
         DialogAwaitable<int> dialog = Show(builder);
-        Click(window, GetButton(builder, buttonName));
+        Click(window, GetButton(builder, button));
         ContentDialogResult<int> result = await dialog;
 
         received.ShouldBe([42]);
@@ -161,12 +163,12 @@ public sealed class AvaloniaDialogServiceTests
         builder.SetPrimaryButton("Primary", onClick: (_, _) => completion.Task);
         DialogAwaitable<int> dialog = Show(builder);
 
-        Click(window, GetButton(builder, "PART_PrimaryButton"));
-        builder.Dialog.IsPrimaryButtonEnabled.ShouldBeFalse();
+        Click(window, GetButton(builder, ContentDialogButton.Primary));
+        GetButton(builder, ContentDialogButton.Primary).IsEnabled.ShouldBeFalse();
         completion.SetResult(false);
         Dispatcher.UIThread.RunJobs();
 
-        builder.Dialog.IsPrimaryButtonEnabled.ShouldBeTrue();
+        GetButton(builder, ContentDialogButton.Primary).IsEnabled.ShouldBeTrue();
         dialog.IsClosed.ShouldBeFalse();
         dialog.Dispose();
         (await dialog).Result.ShouldBe(ContentDialogResult.None);
@@ -180,14 +182,14 @@ public sealed class AvaloniaDialogServiceTests
         var completion = new TaskCompletionSource<bool>();
         builder.SetPrimaryButton("Primary", onClick: (_, _) => completion.Task);
         DialogAwaitable<int> dialog = Show(builder);
-        Click(window, GetButton(builder, "PART_PrimaryButton"));
+        Click(window, GetButton(builder, ContentDialogButton.Primary));
 
         completion.SetException(new InvalidOperationException("Failed"));
         Should.Throw<InvalidOperationException>(() => Dispatcher.UIThread.RunJobs());
         Dispatcher.UIThread.RunJobs();
 
         dialog.IsClosed.ShouldBeFalse();
-        builder.Dialog.IsPrimaryButtonEnabled.ShouldBeTrue();
+        GetButton(builder, ContentDialogButton.Primary).IsEnabled.ShouldBeTrue();
         dialog.Dispose();
         (await dialog).Result.ShouldBe(ContentDialogResult.None);
     }
@@ -206,7 +208,7 @@ public sealed class AvaloniaDialogServiceTests
             }
         );
         DialogAwaitable<int> dialog = Show(builder);
-        Click(window, GetButton(builder, "PART_PrimaryButton"));
+        Click(window, GetButton(builder, ContentDialogButton.Primary));
 
         dialog.Dispose();
         ContentDialogResult<int> result = await dialog;
@@ -234,8 +236,8 @@ public sealed class AvaloniaDialogServiceTests
             .SetCloseButton("Close");
         DialogAwaitable<int> dialog = Show(builder);
 
-        Click(window, GetButton(builder, "PART_PrimaryButton"));
-        Click(window, GetButton(builder, "PART_CloseButton"));
+        Click(window, GetButton(builder, ContentDialogButton.Primary));
+        Click(window, GetButton(builder, ContentDialogButton.Close));
         ContentDialogResult<int> result = await dialog;
         Dispatcher.UIThread.RunJobs();
 
@@ -315,7 +317,9 @@ public sealed class AvaloniaDialogServiceTests
 
         (message is SelectableTextBlock).ShouldBe(isSelectable);
         // Selectable text can be focused and comes first
-        (isSelectable ? (InputElement)message : GetButton(builder, "PART_PrimaryButton")).IsFocused.ShouldBeTrue();
+        (
+            isSelectable ? (InputElement)message : GetButton(builder, ContentDialogButton.Primary)
+        ).IsFocused.ShouldBeTrue();
         dialog.Dispose();
         await dialog;
     }
@@ -365,9 +369,29 @@ public sealed class AvaloniaDialogServiceTests
         {
             Dispatcher.UIThread.RunJobs();
             IEnumerable<object> errors = DataValidationErrors.GetErrors(inputBox) ?? [];
-            var primaryButton = builder.Dialog.IsPrimaryButtonEnabled ? "enabled" : "disabled";
+            var primaryButton = GetButton(builder, ContentDialogButton.Primary).IsEnabled ? "enabled" : "disabled";
             return $"[{string.Join(", ", errors)}] {primaryButton}";
         }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, ' ')]
+    [InlineData(true, '*')]
+    public async Task InputDialog_ShouldHidePasswordInput(bool isPassword, char expectedPasswordChar)
+    {
+        Window window = CreateWindow();
+        IDialogService service = new AvaloniaDialogService(_ => window).WithDialogRoot<Window>();
+        var builder =
+            (AvaloniaContentDialogBuilder<InputDialogViewModel>)
+                service.CreateInputDialog("Title", "Message").ConfigureInput(isPassword: isPassword);
+
+        DialogAwaitable<InputDialogViewModel> dialog = Show(builder);
+        TextBox inputBox = builder.Dialog.GetVisualDescendants().OfType<TextBox>().Single(x => x.Name == "InputBox");
+
+        inputBox.PasswordChar.ShouldBe(expectedPasswordChar);
+        inputBox.Classes.Contains("revealPasswordButton").ShouldBe(isPassword);
+        dialog.Dispose();
+        await dialog;
     }
 
     [AvaloniaFact]
@@ -388,7 +412,7 @@ public sealed class AvaloniaDialogServiceTests
         GetTextBox("UsernameTextBox").IsFocused.ShouldBeTrue();
         builder.Content.Username = "user";
         Dispatcher.UIThread.RunJobs();
-        Click(window, GetButton(builder, "PART_PrimaryButton"));
+        Click(window, GetButton(builder, ContentDialogButton.Primary));
         Dispatcher.UIThread.RunJobs();
         builder.Content.Step.ShouldBe(UsernamePasswordStep.RequestPassword);
         GetTextBox("PasswordTextBox").IsFocused.ShouldBeTrue();
@@ -417,8 +441,8 @@ public sealed class AvaloniaDialogServiceTests
         return dialog;
     }
 
-    private static Button GetButton<T>(AvaloniaContentDialogBuilder<T> builder, string name) =>
-        builder.Dialog.GetVisualDescendants().OfType<Button>().Single(x => x.Name == name);
+    private static Button GetButton<T>(AvaloniaContentDialogBuilder<T> builder, ContentDialogButton button) =>
+        builder.Dialog.GetButton(button).ShouldNotBeNull();
 
     private static void Click(Window window, Visual target)
     {

@@ -4,7 +4,7 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.ApplicationLifetimes;
 
-/// <summary> The dialog service showing a <see cref="Darp.Utils.Avalonia.Controls.ContentDialog"/> </summary>
+/// <summary> The dialog service showing a dialog like the WinUI ContentDialog </summary>
 public sealed class AvaloniaDialogService : IDialogService
 {
     private readonly Func<Type, TopLevel?> _topLevelGetter;

@@ -76,10 +76,10 @@ await service.UpdateConfigAsync(config => config with { Setting = "NewValue" });
 
 A lightweight dialog service which allows for opening dialogs from the ViewModel.
 
-| Implementation                                                                                                                                   | Description                                                                                            |
-|--------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Dialog.Avalonia.svg)](https://www.nuget.org/packages/Darp.Utils.Dialog.Avalonia)             | Implementation based on the `ContentDialog` of Darp.Utils.Avalonia.Controls. Needs its `ControlStyles` |
-| [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Dialog.FluentAvalonia.svg)](https://www.nuget.org/packages/Darp.Utils.Dialog.FluentAvalonia) | Implementation based on [FluentAvalonia](https://github.com/amwx/FluentAvalonia)                       |
+| Implementation                                                                                                                                   | Description                                                                      |
+|--------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Dialog.Avalonia.svg)](https://www.nuget.org/packages/Darp.Utils.Dialog.Avalonia)             | Implementation based on Avalonia, with a dialog like the WinUI `ContentDialog`   |
+| [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Dialog.FluentAvalonia.svg)](https://www.nuget.org/packages/Darp.Utils.Dialog.FluentAvalonia) | Implementation based on [FluentAvalonia](https://github.com/amwx/FluentAvalonia) |
 
 Example:
 ```csharp
@@ -119,7 +119,6 @@ A collection of classes and methods to help reduce the boilerplate when working 
 Fluent controls for Avalonia. They work with `Avalonia.Themes.Fluent2` and FluentAvalonia.
 
 - `SettingsCard`, `SettingsExpander`: Settings controls like the ones of the Windows Community Toolkit
-- `ContentDialog`: A dialog over the window like the one of WinUI
 
 Example:
 ```xml

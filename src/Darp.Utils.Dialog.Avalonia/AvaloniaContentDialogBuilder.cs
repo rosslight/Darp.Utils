@@ -1,16 +1,8 @@
 namespace Darp.Utils.Dialog.Avalonia;
 
 using System.Runtime.CompilerServices;
-using global::Avalonia;
-using Darp.Utils.Dialog.Avalonia.DialogData;
 using global::Avalonia.Controls;
-using global::Avalonia.Input;
-using global::Avalonia.Interactivity;
 using global::Avalonia.Threading;
-using ContentDialog = Darp.Utils.Avalonia.Controls.ContentDialog;
-using ContentDialogButtonClickEventArgs = Darp.Utils.Avalonia.Controls.ContentDialogButtonClickEventArgs;
-using ControlButton = Darp.Utils.Avalonia.Controls.ContentDialogButton;
-using ControlResult = Darp.Utils.Avalonia.Controls.ContentDialogResult;
 
 /// <summary> The builder of a <see cref="ContentDialog"/> </summary>
 /// <typeparam name="TContent"> The type of the content </typeparam>
@@ -18,31 +10,23 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
 {
     private readonly TopLevel? _topLevel;
     private readonly List<IDisposable> _disposables = [];
+    private readonly Dictionary<ContentDialogButton, Func<CancellationToken, Task<bool>>> _onClick = [];
+    private readonly HashSet<ContentDialogButton> _disabledByCaller = [];
+    private readonly HashSet<ContentDialogButton> _running = [];
     private CancellationTokenSource? _cancelTokenSource;
-    private bool _isClosingOnEscape = true;
 
     public AvaloniaContentDialogBuilder(string title, TContent content, TopLevel? topLevel = null)
     {
         _topLevel = topLevel;
         Content = content;
-        Dialog = new ContentDialog { Title = title, Content = content };
-        Dialog.DataTemplates.Add(new DialogDataViewLocator());
-        // Handled before the dialog sees it, so the dialog does not close
-        Dialog.AddHandler(
-            InputElement.KeyDownEvent,
-            (_, args) =>
-            {
-                if (args.Key is Key.Escape && !_isClosingOnEscape)
-                    args.Handled = true;
-            },
-            RoutingStrategies.Tunnel
-        );
+        Dialog = new ContentDialog { Title = title, DialogContent = content };
+        Dialog.ButtonClick += OnButtonClick;
     }
 
     internal ContentDialog Dialog { get; }
 
     /// <inheritdoc />
-    public string Title => Dialog.Title?.ToString() ?? "n/a";
+    public string Title => Dialog.Title ?? "n/a";
 
     /// <inheritdoc />
     public TContent Content { get; }
@@ -59,7 +43,7 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
     public IContentDialogBuilder<TContent> SetDefaultButton(ContentDialogButton defaultButton)
     {
         EnsureNotShown();
-        Dialog.DefaultButton = (ControlButton)defaultButton;
+        Dialog.DefaultButton = defaultButton;
         return this;
     }
 
@@ -67,9 +51,9 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
     public IContentDialogBuilder<TContent> SetCloseButton(string text, Func<TContent, bool>? onClick = null)
     {
         EnsureNotShown();
-        Dialog.CloseButtonText = text;
+        Dialog.SetButtonText(ContentDialogButton.Close, text);
         if (onClick is not null)
-            Dialog.CloseButtonClick += (_, args) => args.Cancel = !onClick(Content);
+            _onClick[ContentDialogButton.Close] = _ => Task.FromResult(onClick(Content));
         return this;
     }
 
@@ -78,41 +62,19 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
         string text,
         IObservable<bool>? isEnabled = null,
         Func<TContent, CancellationToken, Task<bool>>? onClick = null
-    )
-    {
-        EnsureNotShown();
-        Dialog.PrimaryButtonText = text;
-        ConfigureButton(
-            ContentDialog.IsPrimaryButtonEnabledProperty,
-            handler => Dialog.PrimaryButtonClick += handler,
-            isEnabled,
-            onClick
-        );
-        return this;
-    }
+    ) => SetButton(ContentDialogButton.Primary, text, isEnabled, onClick);
 
     /// <inheritdoc />
     public IContentDialogBuilder<TContent> SetSecondaryButton(
         string text,
         IObservable<bool>? isEnabled = null,
         Func<TContent, CancellationToken, Task<bool>>? onClick = null
-    )
-    {
-        EnsureNotShown();
-        Dialog.SecondaryButtonText = text;
-        ConfigureButton(
-            ContentDialog.IsSecondaryButtonEnabledProperty,
-            handler => Dialog.SecondaryButtonClick += handler,
-            isEnabled,
-            onClick
-        );
-        return this;
-    }
+    ) => SetButton(ContentDialogButton.Secondary, text, isEnabled, onClick);
 
     /// <inheritdoc />
     public IContentDialogBuilder<TContent> SetClosingOnEscape(bool isClosing)
     {
-        _isClosingOnEscape = isClosing;
+        Dialog.IsClosingOnEscape = isClosing;
         return this;
     }
 
@@ -133,13 +95,13 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
             return await Dialog.Dispatcher.InvokeAsync(() => ShowAsync(source)).ConfigureAwait(false);
         try
         {
-            Task<ControlResult> showing = Dialog.ShowAsync(_topLevel);
+            Task<ContentDialogResult> showing = Dialog.ShowAsync(_topLevel);
             // Registered once the dialog is shown, so a canceled token closes it right away
             using CancellationTokenRegistration registration = source.Token.Register(() =>
-                RunOnDispatcher(Dialog.Hide)
+                RunOnDispatcher(() => Dialog.Close(ContentDialogResult.None))
             );
-            ControlResult result = await showing.ConfigureAwait(true);
-            return new ContentDialogResult<TContent>((ContentDialogResult)result, Content);
+            ContentDialogResult result = await showing.ConfigureAwait(true);
+            return new ContentDialogResult<TContent>(result, Content);
         }
         finally
         {
@@ -158,57 +120,70 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
         }
     }
 
-    // The button is disabled while its click handler runs, and whenever the caller disables it
-    private void ConfigureButton(
-        StyledProperty<bool> isEnabledProperty,
-        Action<EventHandler<ContentDialogButtonClickEventArgs>> addClickHandler,
+    private AvaloniaContentDialogBuilder<TContent> SetButton(
+        ContentDialogButton button,
+        string text,
         IObservable<bool>? isEnabled,
         Func<TContent, CancellationToken, Task<bool>>? onClick
     )
     {
-        var isEnabledByCaller = true;
-        var isRunning = false;
-        void Update() => Dialog.SetValue(isEnabledProperty, isEnabledByCaller && !isRunning);
-
+        EnsureNotShown();
+        Dialog.SetButtonText(button, text);
         if (isEnabled is not null)
         {
             Subscribe(
                 isEnabled,
                 value =>
                 {
-                    isEnabledByCaller = value;
-                    Update();
+                    if (value)
+                        _disabledByCaller.Remove(button);
+                    else
+                        _disabledByCaller.Add(button);
+                    UpdateIsEnabled(button);
                 }
             );
         }
-        if (onClick is null)
-            return;
-        addClickHandler(
-            async (_, args) =>
-            {
-                var deferral = args.GetDeferral();
-                CancellationToken token = _cancelTokenSource?.Token ?? default;
-                isRunning = true;
-                Update();
-                // The dialog stays open unless the callback returns true. A failing callback does not close it
-                args.Cancel = true;
-                try
-                {
-                    args.Cancel = !await onClick(Content, token).ConfigureAwait(true);
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested)
-                {
-                    // The dialog was closed while the callback ran
-                }
-                finally
-                {
-                    isRunning = false;
-                    Update();
-                    deferral.Complete();
-                }
-            }
-        );
+        if (onClick is not null)
+            _onClick[button] = token => onClick(Content, token);
+        return this;
     }
+
+    // The dialog closes once the callback returns true. Its button is disabled while it runs.
+    // The close button still works then, which cancels the token of the callback
+    private async void OnButtonClick(ContentDialogButton button)
+    {
+        ContentDialogResult result = button switch
+        {
+            ContentDialogButton.Primary => ContentDialogResult.Primary,
+            ContentDialogButton.Secondary => ContentDialogResult.Secondary,
+            _ => ContentDialogResult.None,
+        };
+        if (!_onClick.TryGetValue(button, out Func<CancellationToken, Task<bool>>? onClick))
+        {
+            Dialog.Close(result);
+            return;
+        }
+        CancellationToken token = _cancelTokenSource?.Token ?? default;
+        _running.Add(button);
+        UpdateIsEnabled(button);
+        try
+        {
+            if (await onClick(token).ConfigureAwait(true))
+                Dialog.Close(result);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // The dialog was closed while the callback ran
+        }
+        finally
+        {
+            _running.Remove(button);
+            UpdateIsEnabled(button);
+        }
+    }
+
+    private void UpdateIsEnabled(ContentDialogButton button) =>
+        Dialog.GetButton(button)?.IsEnabled = !_disabledByCaller.Contains(button) && !_running.Contains(button);
 
     // Values from other threads are applied later on the dispatcher. Each update applies the latest value,
     // so a value queued from another thread cannot overwrite a newer one
