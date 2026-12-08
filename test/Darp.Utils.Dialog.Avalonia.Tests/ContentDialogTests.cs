@@ -2,9 +2,12 @@ namespace Darp.Utils.Dialog.Avalonia.Tests;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
+using global::Avalonia.Layout;
+using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using Shouldly;
@@ -27,6 +30,33 @@ public sealed class ContentDialogTests
         dialog.Close(ContentDialogResult.Secondary);
         (await task).ShouldBe(ContentDialogResult.Secondary);
         dialog.GetVisualParent().ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    public async Task ShowAsync_WithMarginOnOverlayLayer_ShouldKeepRestOfWindowUsable()
+    {
+        var clicks = 0;
+        var button = new Button { Content = "Outside", VerticalAlignment = VerticalAlignment.Top };
+        button.Click += (_, _) => clicks++;
+        Window window = CreateWindow(button);
+        // An app can keep e.g. its title bar usable by moving the overlay layer away from it
+        window.Styles.Add(
+            new Style(x => x.OfType<VisualLayerManager>().Child().OfType<Panel>().Child().OfType<OverlayLayer>())
+            {
+                Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 44, 0, 40)) },
+            }
+        );
+        ContentDialog dialog = CreateDialog("Primary");
+        Task<ContentDialogResult> task = Show(dialog, window);
+
+        Rect bounds = GetBounds(dialog, window);
+        bounds.ShouldBe(new Rect(0, 44, window.ClientSize.Width, window.ClientSize.Height - 84));
+        GetBounds(dialog.DialogBox, window).Center.Y.ShouldBe(bounds.Center.Y, tolerance: 1);
+        Click(window, button);
+        clicks.ShouldBe(1);
+        task.IsCompleted.ShouldBeFalse();
+        dialog.Close(ContentDialogResult.None);
+        await task;
     }
 
     [AvaloniaTheory]
