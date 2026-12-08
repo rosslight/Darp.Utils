@@ -135,6 +135,7 @@ A collection of classes and methods to help reduce the boilerplate when working 
 
 - `ViewLocatorBase`: Resolve views at compile-time
 - `UserControlBase`, `WindowBase`: Add a `ViewModel` property to have typed access to the DataContext
+- `WindowBase.SplashScreenContent`: Show a splash screen until the content is loaded and drawn. Implement `IAsyncInitializable` on the ViewModel to load data while it is shown
 - `AvaloniaHelpers`: A collection of helper methods
 
 ## Darp.Utils.Avalonia.Controls
