@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:AvaloniaApp.Features.Validation"
+             xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="600"
+             x:Class="AvaloniaApp.Features.Validation.ValidationView"
+             x:DataType="vm:SignUpViewModel">
+    <controls:PageLayout Title="{CompiledBinding I18N.Validation_Title}"
+                         Description="{CompiledBinding I18N.Validation_Description}">
+        <!-- The form takes the width of the page up to 480 -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="480" />
+            </Grid.ColumnDefinitions>
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{CompiledBinding I18N.Validation_UserName}" />
+                        <TextBox AutomationProperties.Name="{CompiledBinding I18N.Validation_UserName}"
+                                 Text="{CompiledBinding UserName}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{CompiledBinding I18N.Validation_Email}" />
+                        <TextBox AutomationProperties.Name="{CompiledBinding I18N.Validation_Email}"
+                                 Text="{CompiledBinding Email}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{CompiledBinding I18N.Validation_Password}" />
+                        <TextBox AutomationProperties.Name="{CompiledBinding I18N.Validation_Password}"
+                                 Text="{CompiledBinding Password}"
+                                 PasswordChar="●" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{CompiledBinding I18N.Validation_ConfirmPassword}" />
+                        <TextBox AutomationProperties.Name="{CompiledBinding I18N.Validation_ConfirmPassword}"
+                                 Text="{CompiledBinding ConfirmPassword}"
+                                 PasswordChar="●" />
+                    </StackPanel>
+                    <Button Classes="accent"
+                            Margin="0,8,0,0"
+                            Content="{CompiledBinding I18N.Validation_SignUp}"
+                            Command="{CompiledBinding SignUpCommand}"
+                            IsEnabled="{CompiledBinding !HasErrors}" />
+                    <TextBlock Text="{CompiledBinding Result}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </controls:PageLayout>
+</UserControl>

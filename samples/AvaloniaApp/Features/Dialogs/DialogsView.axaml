@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:AvaloniaApp.Features.Dialogs"
+             xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="800"
+             d:DesignHeight="450"
+             x:Class="AvaloniaApp.Features.Dialogs.DialogsView"
+             x:DataType="vm:DialogsViewModel">
+    <controls:PageLayout Title="{CompiledBinding I18N.Dialogs_Title}"
+                         Description="{CompiledBinding I18N.Dialogs_Description}">
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Content="{CompiledBinding I18N.Dialogs_MessageBox_Header}"
+                    Command="{CompiledBinding ShowMessageBoxCommand}" />
+            <Button Content="{CompiledBinding I18N.Dialogs_Input_Header}" Command="{CompiledBinding ShowInputCommand}" />
+            <Button Content="{CompiledBinding I18N.Dialogs_SignIn_Header}" Command="{CompiledBinding ShowSignInCommand}" />
+            <Button Content="{CompiledBinding I18N.Dialogs_AutoClose_Header}"
+                    Command="{CompiledBinding ShowAutoCloseCommand}" />
+        </WrapPanel>
+    </controls:PageLayout>
+</UserControl>

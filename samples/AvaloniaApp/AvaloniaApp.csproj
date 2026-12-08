@@ -11,15 +11,13 @@
     <LangVersion>preview</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Desktop" />
-    <PackageReference Include="Avalonia.Themes.Fluent" />
-    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <!-- The Fluent2 theme requires a newer Avalonia than the libraries are built against -->
+    <PackageReference Include="Avalonia" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Desktop" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" VersionOverride="12.2.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Darp.CommunityToolkit.MvvmValidator" />
-    <PackageReference Include="FluentAvaloniaUI" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <PackageReference Include="Microsoft.CodeAnalysis.Common" VersionOverride="4.11.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="4.11.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="4.11.0" />
