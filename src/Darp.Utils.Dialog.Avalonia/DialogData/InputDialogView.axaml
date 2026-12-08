@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogData="clr-namespace:Darp.Utils.Dialog.DialogData;assembly=Darp.Utils.Dialog"
+             xmlns:local="clr-namespace:Darp.Utils.Dialog.Avalonia.DialogData"
+             x:Class="Darp.Utils.Dialog.Avalonia.DialogData.InputDialogView"
+             x:ClassModifier="internal"
+             x:DataType="dialogData:InputDialogViewModel">
+    <StackPanel Spacing="8">
+        <Panel IsVisible="{CompiledBinding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{CompiledBinding Message}"
+                       TextWrapping="WrapWithOverflow"
+                       IsVisible="{CompiledBinding !IsMessageSelectable}" />
+            <SelectableTextBlock Text="{CompiledBinding Message}"
+                                 TextWrapping="WrapWithOverflow"
+                                 IsVisible="{CompiledBinding IsMessageSelectable}" />
+        </Panel>
+        <TextBox Name="InputBox"
+                 Text="{CompiledBinding Input}"
+                 PlaceholderText="{CompiledBinding InputWatermark}"
+                 PasswordChar="{CompiledBinding IsPasswordInput, Converter={x:Static local:Converters.PasswordChar}}"
+                 Classes.revealPasswordButton="{CompiledBinding IsPasswordInput}" />
+    </StackPanel>
+</UserControl>
