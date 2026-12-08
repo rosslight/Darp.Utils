@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:AvaloniaApp.Shell"
+             x:Class="AvaloniaApp.Shell.SplashScreenView"
+             x:DataType="shell:MainWindowViewModel">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+        <TextBlock HorizontalAlignment="Center"
+                   FontSize="28"
+                   FontWeight="SemiBold"
+                   Text="{CompiledBinding I18N.App_Title}" />
+        <ProgressBar Width="200" IsIndeterminate="True" />
+    </StackPanel>
+</UserControl>

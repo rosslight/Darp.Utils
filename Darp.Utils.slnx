@@ -20,6 +20,7 @@
   <Folder Name="/test/">
     <File Path="test/Directory.Build.props" />
     <Project Path="test/Darp.Utils.Avalonia.Controls.Tests/Darp.Utils.Avalonia.Controls.Tests.csproj" />
+    <Project Path="test/Darp.Utils.Avalonia.Tests/Darp.Utils.Avalonia.Tests.csproj" />
     <Project Path="test/Darp.Utils.Dialog.Avalonia.Tests/Darp.Utils.Dialog.Avalonia.Tests.csproj" />
     <Project Path="test/Darp.Utils.Dialog.FluentAvalonia.Tests/Darp.Utils.Dialog.FluentAvalonia.Tests.csproj" />
     <Project Path="test/Darp.Utils.Dialog.Tests/Darp.Utils.Dialog.Tests.csproj" />
