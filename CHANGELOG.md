@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.0](https://github.com/rosslight/Darp.Utils/compare/v2.3.0...v2.4.0) (2026-12-08)
+
+
+### Features
+
+* show a splash screen in WindowBase while the window initializes ([#77](https://github.com/rosslight/Darp.Utils/issues/77)) ([413f5b4](https://github.com/rosslight/Darp.Utils/commit/413f5b47f6e61b1a1e7cae4a3cb36626293f7b09))
+* size content dialogs through styles and style classes ([#75](https://github.com/rosslight/Darp.Utils/issues/75)) ([88cf495](https://github.com/rosslight/Darp.Utils/commit/88cf495cf1f8178d369f1a6ac40476bdd29682d6))
+
 ## [2.3.0](https://github.com/rosslight/Darp.Utils/compare/v2.2.0...v2.3.0) (2026-12-08)
 
 
