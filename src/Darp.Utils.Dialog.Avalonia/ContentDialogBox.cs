@@ -3,10 +3,12 @@ namespace Darp.Utils.Dialog.Avalonia;
 using global::Avalonia.Controls;
 
 /// <summary>
-/// The box of the <see cref="ContentDialog"/>, styled as a <see cref="Border"/>.
-/// Its sizes are the ones of the WinUI ContentDialog. They are default values, so any style overrides them
+/// The box of a content dialog, which holds its title, content and buttons. Style it to size the dialogs, e.g.
+/// <c>darp|ContentDialogBox</c> for all dialogs or <c>darp|ContentDialogBox.wide</c> for the dialogs with the class
+/// added by <see cref="IContentDialogBuilder{TContent}.AddClass"/>.
+/// The size limits default to the ones of the WinUI ContentDialog
 /// </summary>
-internal sealed class ContentDialogBox : Border
+public sealed class ContentDialogBox : Border
 {
     static ContentDialogBox()
     {
@@ -15,6 +17,4 @@ internal sealed class ContentDialogBox : Border
         MinHeightProperty.OverrideDefaultValue<ContentDialogBox>(184);
         MaxHeightProperty.OverrideDefaultValue<ContentDialogBox>(756);
     }
-
-    protected override Type StyleKeyOverride => typeof(Border);
 }

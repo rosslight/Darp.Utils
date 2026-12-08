@@ -102,20 +102,30 @@ await dialogService.CreateContentDialog("Title", viewModel)
     .ShowAsync();
 ```
 
-Dialogs are 320 to 548 wide, like the WinUI `ContentDialog`. Style `Border#DialogBox` to change that, and add a class to style single dialogs:
+Like the WinUI `ContentDialog`, dialogs are limited to 320–548 wide and 184–756 high.
+Style `darp|ContentDialogBox` to change the limits of all dialogs, and add a class to change them for single dialogs:
 ```csharp
 await dialogService.CreateContentDialog("Title", viewModel).AddClass("wide").ShowAsync();
 ```
 ```xml
-<Style Selector="Border#DialogBox">
+<Style Selector="darp|ContentDialogBox">
     <Setter Property="MaxWidth" Value="600" />
 </Style>
-<Style Selector=".wide Border#DialogBox">
+<Style Selector="darp|ContentDialogBox.wide">
     <Setter Property="MaxWidth" Value="800" />
 </Style>
 ```
-With FluentAvalonia, use the `ContentDialogMaxWidth` resource (and its siblings) for all dialogs
-and `FAContentDialog.wide /template/ Border#BackgroundElement` for single ones.
+With FluentAvalonia, set the limits of all dialogs with resources, and of single dialogs with a style of the class:
+```xml
+<Application.Resources>
+    <x:Double x:Key="ContentDialogMaxWidth">600</x:Double> <!-- also ContentDialogMinWidth, ...MinHeight, ...MaxHeight -->
+</Application.Resources>
+<Application.Styles>
+    <Style Selector="ui|FAContentDialog.wide /template/ Border#BackgroundElement">
+        <Setter Property="MaxWidth" Value="800" />
+    </Style>
+</Application.Styles>
+```
 
 ## Darp.Utils.Avalonia
 [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Avalonia.svg)](https://www.nuget.org/packages/Darp.Utils.Avalonia)

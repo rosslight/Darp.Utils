@@ -91,7 +91,9 @@ public sealed class ContentDialogTests
             _ => Layoutable.MaxHeightProperty,
         };
         Window window = CreateWindow();
-        window.Styles.Add(CreateDialogBoxStyle(x => x, property, styleValue));
+        window.Styles.Add(
+            new Style(x => x.OfType<ContentDialogBox>()) { Setters = { new Setter(property, styleValue) } }
+        );
         var dialog = new ContentDialog
         {
             DialogContent = new Border { Width = contentWidth, Height = contentHeight },
@@ -102,25 +104,6 @@ public sealed class ContentDialogTests
         Size bounds = dialog.DialogBox.Bounds.Size;
         (size.EndsWith("Width", StringComparison.Ordinal) ? bounds.Width : bounds.Height).ShouldBe(styleValue);
         dialog.Close(ContentDialogResult.None);
-    }
-
-    [AvaloniaFact]
-    public void ShowAsync_WithClassStyle_ShouldOverrideStyleOfAllDialogs()
-    {
-        Window window = CreateWindow();
-        window.Styles.Add(CreateDialogBoxStyle(x => x, Layoutable.MaxWidthProperty, 600));
-        window.Styles.Add(CreateDialogBoxStyle(x => x.Class("wide").Descendant(), Layoutable.MaxWidthProperty, 700));
-        var dialog = new ContentDialog { DialogContent = new Border { Width = 1000 } };
-        var wideDialog = new ContentDialog { DialogContent = new Border { Width = 1000 } };
-        wideDialog.Classes.Add("wide");
-
-        Show(dialog, window);
-        dialog.DialogBox.Bounds.Width.ShouldBe(600);
-        dialog.Close(ContentDialogResult.None);
-        Show(wideDialog, window);
-
-        wideDialog.DialogBox.Bounds.Width.ShouldBe(700);
-        wideDialog.Close(ContentDialogResult.None);
     }
 
     [AvaloniaTheory]
@@ -287,12 +270,6 @@ public sealed class ContentDialogTests
         dialog.SetButtonText(ContentDialogButton.Close, closeText);
         return dialog;
     }
-
-    private static Style CreateDialogBoxStyle(
-        Func<Selector?, Selector?> prefix,
-        StyledProperty<double> property,
-        double value
-    ) => new(x => prefix(x).OfType<Border>().Name("DialogBox")) { Setters = { new Setter(property, value) } };
 
     private static Window CreateWindow(Control? content = null)
     {

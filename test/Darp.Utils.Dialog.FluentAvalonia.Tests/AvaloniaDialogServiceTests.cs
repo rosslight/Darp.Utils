@@ -132,6 +132,33 @@ public class AvaloniaDialogServiceTests
         window.Close();
     }
 
+    [AvaloniaFact(Timeout = 5000)]
+    public async Task ShowAsync_WithSizeResource_ShouldSizeDialog()
+    {
+        // Arrange
+        var service = new AvaloniaDialogService();
+        var window = new Window { Width = 1200, Height = 800 };
+        // The resource that is documented to size all dialogs
+        window.Resources["ContentDialogMaxWidth"] = 700d;
+        window.Show();
+        FluentAvaloniaContentDialogBuilder<Border> builder = Dispatcher.UIThread.Invoke(() =>
+            new FluentAvaloniaContentDialogBuilder<Border>(service, "Title", new Border { Width = 1000 }, window)
+        );
+        double? width = null;
+        builder.Dialog.Opened += (sender, _) =>
+        {
+            width = sender.GetFirstDescendant<Border>("BackgroundElement").Bounds.Width;
+            sender.Hide();
+        };
+
+        // Act
+        await builder.ShowAsync();
+
+        // Assert
+        width.ShouldBe(700);
+        window.Close();
+    }
+
     [AvaloniaTheory(Timeout = 5000)]
     [InlineData("MinWidth", 400, 1, 1)]
     [InlineData("MaxWidth", 700, 1000, 1)]

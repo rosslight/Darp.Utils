@@ -8,6 +8,8 @@ using global::Avalonia.Controls;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
+using global::Avalonia.Layout;
+using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
@@ -289,6 +291,26 @@ public sealed class AvaloniaDialogServiceTests
     }
 
     [AvaloniaFact]
+    public void AddClass_ShouldLetStylesOfTheClassSizeOnlyThisDialog()
+    {
+        Window window = CreateWindow();
+        // A class of the window must not select the dialogs shown over it
+        window.Classes.Add("wide");
+        window.Styles.Add(CreateMaxWidthStyle(x => x.OfType<ContentDialogBox>(), 600));
+        window.Styles.Add(CreateMaxWidthStyle(x => x.OfType<ContentDialogBox>().Class("wide"), 700));
+        var builder = new AvaloniaContentDialogBuilder<Border>("Title", new Border { Width = 1000 }, window);
+        var wideBuilder = new AvaloniaContentDialogBuilder<Border>("Title", new Border { Width = 1000 }, window);
+        wideBuilder.AddClass("wide");
+
+        using DialogAwaitable<Border> dialog = Show(builder);
+        using DialogAwaitable<Border> wideDialog = Show(wideBuilder);
+        window.UpdateLayout();
+
+        builder.Dialog.DialogBox.Bounds.Width.ShouldBe(600);
+        wideBuilder.Dialog.DialogBox.Bounds.Width.ShouldBe(700);
+    }
+
+    [AvaloniaFact]
     public void ShowAsync_Twice_ShouldThrow()
     {
         Window window = CreateWindow();
@@ -425,6 +447,9 @@ public sealed class AvaloniaDialogServiceTests
         received.Add(content);
         return Task.FromResult(true);
     }
+
+    private static Style CreateMaxWidthStyle(Func<Selector?, Selector> selector, double maxWidth) =>
+        new(selector) { Setters = { new Setter(Layoutable.MaxWidthProperty, maxWidth) } };
 
     private static Window CreateWindow()
     {

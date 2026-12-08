@@ -22,7 +22,7 @@
         <darp:ControlStyles />
         <StyleInclude Source="avares://AvaloniaApp/Styling/AppStyles.axaml" />
         <!-- Dialogs shown with .AddClass("wide") -->
-        <Style Selector=".wide Border#DialogBox">
+        <Style Selector="darp|ContentDialogBox.wide">
             <Setter Property="MaxWidth" Value="800" />
         </Style>
     </Application.Styles>
