@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.3.0](https://github.com/rosslight/Darp.Utils/compare/v2.2.0...v2.3.0) (2026-12-08)
+
+
+### Features
+
+* add Darp.Utils.Avalonia.Controls with SettingsCard and SettingsExpander ([#71](https://github.com/rosslight/Darp.Utils/issues/71)) ([b5d5ca1](https://github.com/rosslight/Darp.Utils/commit/b5d5ca1055172da32cf8743dc7485bfc77b092d0))
+* add Darp.Utils.Dialog.Avalonia ([#74](https://github.com/rosslight/Darp.Utils/issues/74)) ([6e83f73](https://github.com/rosslight/Darp.Utils/commit/6e83f735ead089d53aa6f047ca7c3d1bc9530336))
+* rebuild the sample on Fluent2 with pages ([#70](https://github.com/rosslight/Darp.Utils/issues/70)) ([b2bfe3f](https://github.com/rosslight/Darp.Utils/commit/b2bfe3f5b0e59e8d5d515fde312166afad592d07))
+
 ## [2.2.0](https://github.com/rosslight/Darp.Utils/compare/v2.1.3...v2.2.0) (2026-11-11)
 
 
