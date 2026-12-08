@@ -102,8 +102,11 @@ public class SettingsCard : Button
     /// <summary> Initializes a new instance of the <see cref="SettingsCard"/> class. </summary>
     public SettingsCard()
     {
-        // Some themes give toggle switches a minimum width, which leaves a gap between the switch and the card's edge
+        // Toggle switches in cards are compact, as in WinUI: no minimum width, which would leave a gap to the card's edge,
+        // and less space around the switch, which would make the card taller than its header
         Resources["ToggleSwitchThemeMinWidth"] = 0d;
+        Resources["ToggleSwitchPreContentMargin"] = new GridLength(8);
+        Resources["ToggleSwitchPostContentMargin"] = new GridLength(8);
         UpdateContentOnly();
     }
 
