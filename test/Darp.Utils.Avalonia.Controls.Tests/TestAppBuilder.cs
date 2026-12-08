@@ -18,7 +18,7 @@ public class TestApp : Application
                     new Uri("avares://Darp.Utils.Avalonia.Controls/Themes/FluentDesignTokens.axaml")
                 )
         );
-        Styles.Add(new DarpControls());
+        Styles.Add(new ControlStyles());
         base.OnFrameworkInitializationCompleted();
     }
 }

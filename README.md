@@ -124,7 +124,7 @@ Example:
 <Application xmlns:darp="https://github.com/rosslight/Darp.Utils">
     <Application.Styles>
         <Fluent2Theme />
-        <darp:DarpControls />
+        <darp:ControlStyles />
     </Application.Styles>
 </Application>
 

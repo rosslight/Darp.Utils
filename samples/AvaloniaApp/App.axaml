@@ -22,7 +22,7 @@
         <!-- FluentAvalonia only provides the dialogs. Fluent2 comes later and styles everything else -->
         <fluentAvalonia:FluentAvaloniaTheme />
         <fluent2:Fluent2Theme />
-        <darp:DarpControls />
+        <darp:ControlStyles />
         <StyleInclude Source="avares://AvaloniaApp/Styling/AppStyles.axaml" />
     </Application.Styles>
 </Application>

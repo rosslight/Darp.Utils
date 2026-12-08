@@ -8,12 +8,12 @@ using global::Avalonia.Styling;
 /// <code>
 /// &lt;Application.Styles&gt;
 ///     &lt;FluentTheme /&gt;
-///     &lt;darp:DarpControls /&gt;
+///     &lt;darp:ControlStyles /&gt;
 /// &lt;/Application.Styles&gt;
 /// </code>
 /// </summary>
-public sealed class DarpControls : Styles
+public sealed class ControlStyles : Styles
 {
-    /// <summary> Initializes a new instance of the <see cref="DarpControls"/> class. </summary>
-    public DarpControls() => AvaloniaXamlLoader.Load(this);
+    /// <summary> Initializes a new instance of the <see cref="ControlStyles"/> class. </summary>
+    public ControlStyles() => AvaloniaXamlLoader.Load(this);
 }
