@@ -30,39 +30,42 @@
                 MaxHeight="756"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
-                BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
-                BorderThickness="1"
                 CornerRadius="{DynamicResource OverlayCornerRadius}"
-                BoxShadow="0 32 64 0 #47000000, 0 0 8 0 #3D000000"
-                ClipToBounds="True">
-            <Grid RowDefinitions="*,Auto">
-                <Border Background="{DynamicResource LayerFillColorAltBrush}"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                        BorderThickness="0,0,0,1">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="24">
-                            <TextBlock Name="TitleBlock"
-                                       Margin="0,0,0,12"
-                                       FontSize="20"
-                                       FontWeight="SemiBold"
-                                       TextWrapping="Wrap"
-                                       IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <ContentPresenter Name="ContentHost" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ScrollViewer>
-                </Border>
-                <!-- Columns and the visibility of the buttons are set by the dialog -->
-                <UniformGrid Name="CommandSpace"
-                             Grid.Row="1"
-                             Rows="1"
-                             ColumnSpacing="8"
-                             Margin="24">
-                    <Button Name="PrimaryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                    <Button Name="SecondaryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                    <Button Name="CloseButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                </UniformGrid>
-            </Grid>
+                BoxShadow="0 32 64 0 #47000000, 0 0 8 0 #3D000000">
+            <!-- Clipping would also hide the shadow, so only the inner border clips the content to the rounded corners -->
+            <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                    BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource OverlayCornerRadius}"
+                    ClipToBounds="True">
+                <Grid RowDefinitions="*,Auto">
+                    <Border Background="{DynamicResource LayerFillColorAltBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="0,0,0,1">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24">
+                                <TextBlock Name="TitleBlock"
+                                           Margin="0,0,0,12"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap"
+                                           IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <ContentPresenter Name="ContentHost" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <!-- Columns and the visibility of the buttons are set by the dialog -->
+                    <UniformGrid Name="CommandSpace"
+                                 Grid.Row="1"
+                                 Rows="1"
+                                 ColumnSpacing="8"
+                                 Margin="24">
+                        <Button Name="PrimaryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                        <Button Name="SecondaryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                        <Button Name="CloseButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    </UniformGrid>
+                </Grid>
+            </Border>
         </Border>
     </Panel>
 </UserControl>
