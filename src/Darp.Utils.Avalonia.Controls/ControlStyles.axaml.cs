@@ -7,7 +7,7 @@ using global::Avalonia.Styling;
 /// The styles of all controls in this package. Add them to the application styles after the base theme:
 /// <code>
 /// &lt;Application.Styles&gt;
-///     &lt;FluentTheme /&gt;
+///     &lt;Fluent2Theme /&gt;
 ///     &lt;darp:ControlStyles /&gt;
 /// &lt;/Application.Styles&gt;
 /// </code>

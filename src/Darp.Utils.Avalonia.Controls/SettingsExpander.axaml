@@ -21,7 +21,7 @@
         </StackPanel>
     </Design.PreviewWith>
 
-    <!-- Brushes are the Windows Fluent design tokens, see Themes/FluentDesignTokens.axaml -->
+    <!-- Brushes are the Windows Fluent design tokens, defined by Avalonia.Themes.Fluent2 and FluentAvalonia -->
     <converters:CornerRadiusFilterConverter x:Key="SettingsExpanderTopCornerRadiusConverter" Filter="TopLeft, TopRight" />
     <converters:CornerRadiusFilterConverter x:Key="SettingsExpanderBottomCornerRadiusConverter" Filter="BottomLeft, BottomRight" />
 
