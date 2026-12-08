@@ -111,6 +111,30 @@ A collection of classes and methods to help reduce the boilerplate when working 
 - `UserControlBase`, `WindowBase`: Add a `ViewModel` property to have typed access to the DataContext
 - `AvaloniaHelpers`: A collection of helper methods
 
+## Darp.Utils.Avalonia.Controls
+[![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Avalonia.Controls.svg)](https://www.nuget.org/packages/Darp.Utils.Avalonia.Controls)
+[![Downloads](https://img.shields.io/nuget/dt/Darp.Utils.Avalonia.Controls)](https://www.nuget.org/packages/Darp.Utils.Avalonia.Controls)
+
+Fluent controls for Avalonia. They work with `Avalonia.Themes.Fluent2` and FluentAvalonia.
+
+- `SettingsCard`, `SettingsExpander`: Settings controls like the ones of the Windows Community Toolkit
+
+Example:
+```xml
+<Application xmlns:darp="https://github.com/rosslight/Darp.Utils">
+    <Application.Styles>
+        <Fluent2Theme />
+        <darp:ControlStyles />
+    </Application.Styles>
+</Application>
+
+<darp:SettingsExpander Header="Appearance">
+    <darp:SettingsCard Header="Dark mode">
+        <ToggleSwitch />
+    </darp:SettingsCard>
+</darp:SettingsExpander>
+```
+
 ## Darp.Utils.ResxSourceGenerator
 [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.ResxSourceGenerator.svg)](https://www.nuget.org/packages/Darp.Utils.ResxSourceGenerator)
 [![Downloads](https://img.shields.io/nuget/dt/Darp.Utils.ResxSourceGenerator)](https://www.nuget.org/packages/Darp.Utils.ResxSourceGenerator)

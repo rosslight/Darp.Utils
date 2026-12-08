@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Avalonia.Themes.Fluent2 needs Avalonia 12.2, the library itself only 12.0 -->
+    <PackageReference Include="Avalonia" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Headless" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Headless.XUnit" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Darp.Utils.Avalonia.Controls\Darp.Utils.Avalonia.Controls.csproj" />
+  </ItemGroup>
+</Project>

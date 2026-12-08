@@ -1,0 +1,145 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Darp.Utils.Avalonia.Controls"
+                    xmlns:converters="using:Avalonia.Controls.Converters">
+    <Design.PreviewWith>
+        <StackPanel Width="600" Margin="16">
+            <controls:SettingsExpander Header="Header"
+                                       Description="A description of the setting"
+                                       IsExpanded="True">
+                <controls:SettingsExpander.HeaderIcon>
+                    <TextBlock Text="⚙" />
+                </controls:SettingsExpander.HeaderIcon>
+                <controls:SettingsExpander.ActionButton>
+                    <Button Content="Action" />
+                </controls:SettingsExpander.ActionButton>
+                <controls:SettingsCard Header="First item">
+                    <ToggleSwitch />
+                </controls:SettingsCard>
+                <controls:SettingsCard Header="Clickable item" IsClickEnabled="True" />
+            </controls:SettingsExpander>
+        </StackPanel>
+    </Design.PreviewWith>
+
+    <!-- Brushes are the Windows Fluent design tokens, defined by Avalonia.Themes.Fluent2 and FluentAvalonia -->
+    <converters:CornerRadiusFilterConverter x:Key="SettingsExpanderTopCornerRadiusConverter" Filter="TopLeft, TopRight" />
+    <converters:CornerRadiusFilterConverter x:Key="SettingsExpanderBottomCornerRadiusConverter" Filter="BottomLeft, BottomRight" />
+
+    <!-- The chevron of Avalonia.Themes.Fluent2 (ChevronDownPathData), available with every theme -->
+    <StreamGeometry x:Key="SettingsExpanderChevronDownPathData">M4.29289 8.29289C4.68342 7.90237 5.31658 7.90237 5.70711 8.29289L12 14.5858L18.2929 8.29289C18.6834 7.90237 19.3166 7.90237 19.7071 8.29289C20.0976 8.68342 20.0976 9.31658 19.7071 9.70711L12.7071 16.7071C12.3166 17.0976 11.6834 17.0976 11.2929 16.7071L4.29289 9.70711C3.90237 9.31658 3.90237 8.68342 4.29289 8.29289Z</StreamGeometry>
+
+    <!-- The header of the expander. It looks like a card with a chevron -->
+    <ControlTheme x:Key="SettingsExpanderHeaderTheme" TargetType="ToggleButton">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          Foreground="{TemplateBinding Foreground}" />
+                        <Border Name="PART_ChevronHolder"
+                                Grid.Column="1"
+                                Width="32"
+                                Height="32"
+                                Margin="0,0,8,0"
+                                Background="Transparent">
+                            <PathIcon Name="PART_Chevron"
+                                      Width="11"
+                                      Height="11"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      Data="{DynamicResource SettingsExpanderChevronDownPathData}">
+                                <PathIcon.Transitions>
+                                    <Transitions>
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.167" />
+                                    </Transitions>
+                                </PathIcon.Transitions>
+                            </PathIcon>
+                        </Border>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:checked /template/ PathIcon#PART_Chevron">
+            <Setter Property="RenderTransform" Value="rotate(180deg)" />
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDisabledBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- The expander inside the template. Uses its own template so the look does not depend on the base theme -->
+    <ControlTheme x:Key="SettingsExpanderExpanderTheme" TargetType="Expander">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <DockPanel>
+                    <controls:SettingsExpanderToggle Name="ExpanderHeader"
+                                                     DockPanel.Dock="Top"
+                                                     Theme="{StaticResource SettingsExpanderHeaderTheme}"
+                                                     CornerRadius="{TemplateBinding CornerRadius}"
+                                                     Content="{TemplateBinding Header}"
+                                                     IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}" />
+                    <Border Name="ExpanderContent"
+                            IsVisible="{TemplateBinding IsExpanded}"
+                            MinHeight="16"
+                            Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1,0,1,1"
+                            CornerRadius="{TemplateBinding CornerRadius, Converter={StaticResource SettingsExpanderBottomCornerRadiusConverter}}">
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </Border>
+                </DockPanel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:expanded /template/ controls|SettingsExpanderToggle#ExpanderHeader">
+            <Setter Property="CornerRadius" Value="{TemplateBinding CornerRadius, Converter={StaticResource SettingsExpanderTopCornerRadiusConverter}}" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type controls:SettingsExpander}" TargetType="controls:SettingsExpander">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinWidth" Value="148" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!-- The expander itself is exposed to assistive technology, this is only its structure -->
+                <Expander Theme="{StaticResource SettingsExpanderExpanderTheme}"
+                          AutomationProperties.AccessibilityView="Raw"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          IsExpanded="{TemplateBinding IsExpanded, Mode=TwoWay}">
+                    <Expander.Header>
+                        <controls:SettingsCard Name="PART_HeaderCard"
+                                               Padding="16,16,4,16"
+                                               Background="Transparent"
+                                               BorderThickness="0"
+                                               Header="{TemplateBinding Header}"
+                                               HeaderIcon="{TemplateBinding HeaderIcon}"
+                                               Description="{TemplateBinding Description}"
+                                               Content="{TemplateBinding ActionButton}" />
+                    </Expander.Header>
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    Margin="{TemplateBinding Padding}"
+                                    ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </Expander>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

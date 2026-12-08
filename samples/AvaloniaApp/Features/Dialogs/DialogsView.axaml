@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:AvaloniaApp.Features.Dialogs"
              xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls"
+             xmlns:darp="https://github.com/rosslight/Darp.Utils"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="450"
@@ -11,13 +12,23 @@
              x:DataType="vm:DialogsViewModel">
     <controls:PageLayout Title="{CompiledBinding I18N.Dialogs_Title}"
                          Description="{CompiledBinding I18N.Dialogs_Description}">
-        <WrapPanel ItemSpacing="8" LineSpacing="8">
-            <Button Content="{CompiledBinding I18N.Dialogs_MessageBox_Header}"
-                    Command="{CompiledBinding ShowMessageBoxCommand}" />
-            <Button Content="{CompiledBinding I18N.Dialogs_Input_Header}" Command="{CompiledBinding ShowInputCommand}" />
-            <Button Content="{CompiledBinding I18N.Dialogs_SignIn_Header}" Command="{CompiledBinding ShowSignInCommand}" />
-            <Button Content="{CompiledBinding I18N.Dialogs_AutoClose_Header}"
-                    Command="{CompiledBinding ShowAutoCloseCommand}" />
-        </WrapPanel>
+        <StackPanel Spacing="4">
+            <darp:SettingsCard Header="{CompiledBinding I18N.Dialogs_MessageBox_Header}"
+                               Description="{CompiledBinding I18N.Dialogs_MessageBox_Description}"
+                               IsClickEnabled="True"
+                               Command="{CompiledBinding ShowMessageBoxCommand}" />
+            <darp:SettingsCard Header="{CompiledBinding I18N.Dialogs_Input_Header}"
+                               Description="{CompiledBinding I18N.Dialogs_Input_Description}"
+                               IsClickEnabled="True"
+                               Command="{CompiledBinding ShowInputCommand}" />
+            <darp:SettingsCard Header="{CompiledBinding I18N.Dialogs_SignIn_Header}"
+                               Description="{CompiledBinding I18N.Dialogs_SignIn_Description}"
+                               IsClickEnabled="True"
+                               Command="{CompiledBinding ShowSignInCommand}" />
+            <darp:SettingsCard Header="{CompiledBinding I18N.Dialogs_AutoClose_Header}"
+                               Description="{CompiledBinding I18N.Dialogs_AutoClose_Description}"
+                               IsClickEnabled="True"
+                               Command="{CompiledBinding ShowAutoCloseCommand}" />
+        </StackPanel>
     </controls:PageLayout>
 </UserControl>

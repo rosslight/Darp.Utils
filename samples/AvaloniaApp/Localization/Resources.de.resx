@@ -14,6 +14,12 @@
   <data name="App.Title" xml:space="preserve">
     <value>Darp.Utils-Beispiel</value>
   </data>
+  <data name="Common.On" xml:space="preserve">
+    <value>Ein</value>
+  </data>
+  <data name="Common.Off" xml:space="preserve">
+    <value>Aus</value>
+  </data>
   <data name="Common.Ok" xml:space="preserve">
     <value>OK</value>
   </data>
@@ -23,11 +29,17 @@
   <data name="Settings.Title" xml:space="preserve">
     <value>Einstellungen</value>
   </data>
+  <data name="Settings.Description" xml:space="preserve">
+    <value>Verkleinere das Fenster, um die Karten umbrechen zu sehen.</value>
+  </data>
   <data name="Settings.Personalization" xml:space="preserve">
     <value>Personalisierung</value>
   </data>
   <data name="Settings.Theme.Header" xml:space="preserve">
     <value>App-Design</value>
+  </data>
+  <data name="Settings.Theme.Description" xml:space="preserve">
+    <value>Wähle das angezeigte Design</value>
   </data>
   <data name="Settings.UseSystemSetting" xml:space="preserve">
     <value>Systemeinstellung verwenden</value>
@@ -40,6 +52,42 @@
   </data>
   <data name="Settings.Language.Header" xml:space="preserve">
     <value>Sprache</value>
+  </data>
+  <data name="Settings.Language.Description" xml:space="preserve">
+    <value>Wähle die Sprache der App</value>
+  </data>
+  <data name="Settings.Editing" xml:space="preserve">
+    <value>Bearbeitung</value>
+  </data>
+  <data name="Settings.Documents.Header" xml:space="preserve">
+    <value>Dokumente</value>
+  </data>
+  <data name="Settings.Documents.Description" xml:space="preserve">
+    <value>Wie Dokumente geöffnet und bearbeitet werden</value>
+  </data>
+  <data name="Settings.ReadOnly.Header" xml:space="preserve">
+    <value>Schreibgeschützt</value>
+  </data>
+  <data name="Settings.ReadOnly.Description" xml:space="preserve">
+    <value>Dokumente öffnen, ohne Änderungen zuzulassen</value>
+  </data>
+  <data name="Settings.Signature.Header" xml:space="preserve">
+    <value>Signatur</value>
+  </data>
+  <data name="Settings.Signature.Description" xml:space="preserve">
+    <value>Wird am Ende jedes Dokuments eingefügt</value>
+  </data>
+  <data name="Settings.Signature.Placeholder" xml:space="preserve">
+    <value>Dein Name</value>
+  </data>
+  <data name="Settings.ShowTips" xml:space="preserve">
+    <value>Tipps beim Start anzeigen</value>
+  </data>
+  <data name="Settings.Reset.Header" xml:space="preserve">
+    <value>Einstellungen zurücksetzen</value>
+  </data>
+  <data name="Settings.Reset.Description" xml:space="preserve">
+    <value>Stellt Design und Sprache wieder her</value>
   </data>
   <data name="Validation.Title" xml:space="preserve">
     <value>Validierung</value>
@@ -86,11 +134,17 @@
   <data name="Dialogs.MessageBox.Header" xml:space="preserve">
     <value>Meldung</value>
   </data>
+  <data name="Dialogs.MessageBox.Description" xml:space="preserve">
+    <value>Zeigt eine Meldung an</value>
+  </data>
   <data name="Dialogs.MessageBox.Message" xml:space="preserve">
     <value>Dies ist eine Meldung.</value>
   </data>
   <data name="Dialogs.Input.Header" xml:space="preserve">
     <value>Eingabe</value>
+  </data>
+  <data name="Dialogs.Input.Description" xml:space="preserve">
+    <value>Fragt nach einem Namen mit höchstens 10 Zeichen</value>
   </data>
   <data name="Dialogs.Input.Message" xml:space="preserve">
     <value>Gib einen Namen ein</value>
@@ -104,8 +158,14 @@
   <data name="Dialogs.SignIn.Header" xml:space="preserve">
     <value>Anmelden</value>
   </data>
+  <data name="Dialogs.SignIn.Description" xml:space="preserve">
+    <value>Fragt nach Benutzername und Passwort</value>
+  </data>
   <data name="Dialogs.AutoClose.Header" xml:space="preserve">
     <value>Automatisch schließen</value>
+  </data>
+  <data name="Dialogs.AutoClose.Description" xml:space="preserve">
+    <value>Schließt nach zwei Sekunden</value>
   </data>
   <data name="Dialogs.AutoClose.Message" xml:space="preserve">
     <value>Dieser Dialog schließt in zwei Sekunden.</value>
