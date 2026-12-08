@@ -189,6 +189,103 @@ public sealed class ContentDialogTests
         dialog.Hide();
     }
 
+    [AvaloniaFact]
+    public async Task Escape_ShouldCloseDialogWithoutButtons()
+    {
+        var previous = new Button();
+        Window window = CreateWindow(previous);
+        previous.Focus();
+        var dialog = new ContentDialog { Content = "Message" };
+        Task<ContentDialogResult> task = Show(dialog, window);
+
+        // Nothing in the dialog can take focus, so the dialog takes it and keeps it off the window
+        dialog.IsFocused.ShouldBeTrue();
+        Press(window, Key.Escape, PhysicalKey.Escape);
+
+        (await task).ShouldBe(ContentDialogResult.None);
+        previous.IsFocused.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task ClosingWindow_ShouldCloseDialog()
+    {
+        Window window = CreateWindow();
+        var dialog = new ContentDialog { PrimaryButtonText = "Primary" };
+        Task<ContentDialogResult> task = Show(dialog, window);
+
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        task.IsCompleted.ShouldBeTrue();
+        (await task).ShouldBe(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public async Task Hide_WhileAttaching_ShouldCloseDialog()
+    {
+        Window window = CreateWindow();
+        var dialog = new ContentDialog { PrimaryButtonText = "Primary" };
+        dialog.AttachedToVisualTree += (_, _) => dialog.Hide();
+
+        Task<ContentDialogResult> task = Show(dialog, window);
+
+        (await task).ShouldBe(ContentDialogResult.None);
+        dialog.GetVisualParent().ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    public async Task ButtonClick_AfterReshow_ShouldNotWaitForDeferralOfEarlierShow()
+    {
+        Window window = CreateWindow();
+        var dialog = new ContentDialog { PrimaryButtonText = "Primary" };
+        var completion = new TaskCompletionSource();
+        var clicks = 0;
+        dialog.PrimaryButtonClick += async (_, args) =>
+        {
+            if (++clicks > 1)
+                return;
+            ContentDialogButtonClickDeferral deferral = args.GetDeferral();
+            await completion.Task;
+            deferral.Complete();
+        };
+        Task<ContentDialogResult> first = Show(dialog, window);
+        Click(window, GetButton(dialog, "PART_PrimaryButton"));
+        dialog.Hide();
+        (await first).ShouldBe(ContentDialogResult.None);
+
+        Task<ContentDialogResult> second = Show(dialog, window);
+        Click(window, GetButton(dialog, "PART_PrimaryButton"));
+
+        clicks.ShouldBe(2);
+        (await second).ShouldBe(ContentDialogResult.Primary);
+        // The deferral of the first show does not close the second one
+        completion.SetResult();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public async Task Deferrals_CompletedFromOtherThreads_ShouldCompleteOnce()
+    {
+        var args = new ContentDialogButtonClickEventArgs();
+        ContentDialogButtonClickDeferral[] deferrals = Enumerable
+            .Range(0, 100)
+            .Select(_ => args.GetDeferral())
+            .ToArray();
+        Task waiting = args.WaitForDeferralsAsync();
+
+        await Task.WhenAll(
+            deferrals.Select(deferral =>
+                Task.Run(() =>
+                {
+                    deferral.Complete();
+                    deferral.Complete();
+                })
+            )
+        );
+
+        await waiting.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
     private static Window CreateWindow(Control? content = null)
     {
         var window = new Window

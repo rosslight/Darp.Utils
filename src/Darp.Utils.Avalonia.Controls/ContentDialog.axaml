@@ -21,8 +21,10 @@
         <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
         <Setter Property="Padding" Value="24" />
         <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
-        <!-- Keyboard focus stays in the dialog -->
+        <!-- Keyboard focus stays in the dialog. The dialog itself takes it when nothing else can -->
         <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="KeyboardNavigation.IsTabStop" Value="False" />
         <Setter Property="Template">
             <ControlTemplate>
                 <!-- The smoke covers the window and blocks it while the dialog is open -->

@@ -11,7 +11,8 @@ using global::Avalonia.VisualTree;
 
 /// <summary>
 /// A dialog shown over a window with a title, content and up to three buttons, like the WinUI ContentDialog.
-/// A button is shown when its text is set. Escape closes the dialog like the close button, Enter clicks the default button.
+/// A button is shown when its text is set. Escape closes the dialog like the close button.
+/// Enter clicks the default button, unless the focused control handles it, e.g. another button.
 /// </summary>
 /// <remarks> Requires <see cref="ControlStyles"/> to be added to the application styles. </remarks>
 [TemplatePart(PrimaryButtonPart, typeof(Button))]
@@ -71,8 +72,9 @@ public sealed class ContentDialog : ContentControl
     private Button? _closeButton;
     private UniformGrid? _commandSpace;
     private TaskCompletionSource<ContentDialogResult>? _showing;
+    private TaskCompletionSource<ContentDialogResult>? _clickPendingFor;
+    private TopLevel? _topLevel;
     private IInputElement? _previousFocus;
-    private bool _isClickPending;
 
     static ContentDialog()
     {
@@ -124,7 +126,7 @@ public sealed class ContentDialog : ContentControl
         set => SetValue(IsSecondaryButtonEnabledProperty, value);
     }
 
-    /// <summary> The button that is highlighted and clicked by Enter </summary>
+    /// <summary> The button that is highlighted and clicked by Enter, unless the focused control handles it </summary>
     public ContentDialogButton DefaultButton
     {
         get => GetValue(DefaultButtonProperty);
@@ -143,10 +145,14 @@ public sealed class ContentDialog : ContentControl
     /// <summary> Occurs when the dialog is shown and laid out </summary>
     public event EventHandler? Opened;
 
-    /// <summary> Shows the dialog over a window until a button closes it or <see cref="Hide"/> is called </summary>
+    /// <summary>
+    /// Shows the dialog over a window until a button closes it, <see cref="Hide"/> is called or the window closes
+    /// </summary>
     /// <param name="topLevel"> The window to show the dialog over. Defaults to the active or main window </param>
     /// <returns> The button that closed the dialog </returns>
-    /// <exception cref="InvalidOperationException"> The dialog is already shown or there is no window to show it over </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The dialog is already shown, there is no window to show it over or <see cref="ControlStyles"/> are missing
+    /// </exception>
     public Task<ContentDialogResult> ShowAsync(TopLevel? topLevel = null)
     {
         if (_showing is not null)
@@ -157,10 +163,22 @@ public sealed class ContentDialog : ContentControl
             OverlayLayer.GetOverlayLayer(topLevel)
             ?? throw new InvalidOperationException("The window has no overlay layer to show the dialog in");
 
-        _showing = new TaskCompletionSource<ContentDialogResult>();
+        // Without its theme the dialog has no buttons and could not be closed
+        if (Theme is null && !topLevel.TryFindResource(typeof(ContentDialog), out _))
+        {
+            throw new InvalidOperationException(
+                "The dialog has no theme. Add the ControlStyles of Darp.Utils.Avalonia.Controls to the application styles"
+            );
+        }
+
+        // The task is taken first, as the dialog can be hidden while it is added
+        var showing = new TaskCompletionSource<ContentDialogResult>();
+        _showing = showing;
+        _topLevel = topLevel;
         _previousFocus = topLevel.FocusManager?.GetFocusedElement();
+        topLevel.Closed += OnTopLevelClosed;
         overlayLayer.Children.Add(this);
-        return _showing.Task;
+        return showing.Task;
     }
 
     /// <summary> Closes the dialog with <see cref="ContentDialogResult.None"/> </summary>
@@ -184,7 +202,7 @@ public sealed class ContentDialog : ContentControl
         base.OnLoaded(e);
         if (_showing is null)
             return;
-        GetInitialFocus()?.Focus();
+        GetInitialFocus().Focus();
         Opened?.Invoke(this, EventArgs.Empty);
     }
 
@@ -236,6 +254,8 @@ public sealed class ContentDialog : ContentControl
         field?.Click += onClick;
     }
 
+    private void OnTopLevelClosed(object? sender, EventArgs e) => Hide();
+
     private void OnPrimaryButtonClick(object? sender, RoutedEventArgs e) => OnButtonClick(ContentDialogButton.Primary);
 
     private void OnSecondaryButtonClick(object? sender, RoutedEventArgs e) =>
@@ -246,7 +266,8 @@ public sealed class ContentDialog : ContentControl
     // A click handler can keep the dialog open, also after asynchronous work with a deferral
     private async void OnButtonClick(ContentDialogButton button)
     {
-        if (_isClickPending || _showing is not { } showing)
+        // Clicks wait for a pending click of the same showing. A click of an earlier showing does not block
+        if (_showing is not { } showing || _clickPendingFor == showing)
             return;
         var args = new ContentDialogButtonClickEventArgs();
         EventHandler<ContentDialogButtonClickEventArgs>? handler = button switch
@@ -255,7 +276,7 @@ public sealed class ContentDialog : ContentControl
             ContentDialogButton.Secondary => SecondaryButtonClick,
             _ => CloseButtonClick,
         };
-        _isClickPending = true;
+        _clickPendingFor = showing;
         try
         {
             handler?.Invoke(this, args);
@@ -263,7 +284,8 @@ public sealed class ContentDialog : ContentControl
         }
         finally
         {
-            _isClickPending = false;
+            if (_clickPendingFor == showing)
+                _clickPendingFor = null;
         }
         // The dialog might have been hidden while waiting
         if (args.Cancel || showing != _showing)
@@ -283,8 +305,16 @@ public sealed class ContentDialog : ContentControl
         if (_showing is not { } showing)
             return;
         _showing = null;
+        // Focus goes back only if this dialog has it, not e.g. a dialog shown over this one
+        var hasFocus =
+            _topLevel?.FocusManager?.GetFocusedElement() is not Visual focused
+            || focused == this
+            || this.IsVisualAncestorOf(focused);
+        _topLevel?.Closed -= OnTopLevelClosed;
+        _topLevel = null;
         (this.GetVisualParent() as OverlayLayer)?.Children.Remove(this);
-        _previousFocus?.Focus();
+        if (hasFocus)
+            _previousFocus?.Focus();
         _previousFocus = null;
         showing.SetResult(result);
     }
@@ -298,8 +328,8 @@ public sealed class ContentDialog : ContentControl
             _ => null,
         };
 
-    // The content first, then the default button, then the other buttons
-    private IInputElement? GetInitialFocus()
+    // The content first, then the default button, then the other buttons, then the dialog itself to receive keys
+    private InputElement GetInitialFocus()
     {
         static bool CanFocus(InputElement element) =>
             element.Focusable && element.IsEffectivelyEnabled && element.IsEffectivelyVisible;
@@ -312,9 +342,11 @@ public sealed class ContentDialog : ContentControl
             return content;
         if (GetButton(DefaultButton) is { } defaultButton && CanFocus(defaultButton))
             return defaultButton;
-        return new[] { _primaryButton, _secondaryButton, _closeButton }.FirstOrDefault(x =>
-            x is not null && CanFocus(x)
-        );
+        return (InputElement?)
+                new[] { _primaryButton, _secondaryButton, _closeButton }.FirstOrDefault(x =>
+                    x is not null && CanFocus(x)
+                )
+            ?? this;
     }
 
     // Like WinUI, the buttons share the width equally. A single button takes the right half

@@ -34,6 +34,8 @@ public enum ContentDialogResult
 /// <summary> The event data of a click on a button of a <see cref="ContentDialog"/> </summary>
 public sealed class ContentDialogButtonClickEventArgs : EventArgs
 {
+    // Deferrals can be completed from any thread
+    private readonly Lock _lock = new();
     private int _pendingDeferrals;
     private TaskCompletionSource? _deferralsCompleted;
 
@@ -48,22 +50,32 @@ public sealed class ContentDialogButtonClickEventArgs : EventArgs
     [SuppressMessage("Design", "CA1024:Use properties where appropriate", Justification = "Each call adds a deferral")]
     public ContentDialogButtonClickDeferral GetDeferral()
     {
-        _pendingDeferrals++;
+        lock (_lock)
+            _pendingDeferrals++;
         return new ContentDialogButtonClickDeferral(this);
     }
 
     internal void CompleteDeferral()
     {
-        if (--_pendingDeferrals == 0)
-            _deferralsCompleted?.TrySetResult();
+        TaskCompletionSource? deferralsCompleted;
+        lock (_lock)
+        {
+            if (--_pendingDeferrals > 0)
+                return;
+            deferralsCompleted = _deferralsCompleted;
+        }
+        deferralsCompleted?.TrySetResult();
     }
 
     internal Task WaitForDeferralsAsync()
     {
-        if (_pendingDeferrals == 0)
-            return Task.CompletedTask;
-        _deferralsCompleted = new TaskCompletionSource();
-        return _deferralsCompleted.Task;
+        lock (_lock)
+        {
+            if (_pendingDeferrals == 0)
+                return Task.CompletedTask;
+            _deferralsCompleted ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return _deferralsCompleted.Task;
+        }
     }
 }
 
@@ -75,9 +87,5 @@ public sealed class ContentDialogButtonClickDeferral
     internal ContentDialogButtonClickDeferral(ContentDialogButtonClickEventArgs args) => _args = args;
 
     /// <summary> Signals that the handler is done. Further calls have no effect </summary>
-    public void Complete()
-    {
-        _args?.CompleteDeferral();
-        _args = null;
-    }
+    public void Complete() => Interlocked.Exchange(ref _args, null)?.CompleteDeferral();
 }
