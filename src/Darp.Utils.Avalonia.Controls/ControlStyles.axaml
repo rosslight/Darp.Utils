@@ -5,6 +5,7 @@
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Darp.Utils.Avalonia.Controls/ContentDialog.axaml" />
                 <ResourceInclude Source="avares://Darp.Utils.Avalonia.Controls/SettingsCard.axaml" />
                 <ResourceInclude Source="avares://Darp.Utils.Avalonia.Controls/SettingsExpander.axaml" />
             </ResourceDictionary.MergedDictionaries>
