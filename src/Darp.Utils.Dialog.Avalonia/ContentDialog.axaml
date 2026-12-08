@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogData="clr-namespace:Darp.Utils.Dialog.DialogData;assembly=Darp.Utils.Dialog"
+             xmlns:views="clr-namespace:Darp.Utils.Dialog.Avalonia.DialogData"
+             x:Class="Darp.Utils.Dialog.Avalonia.ContentDialog"
+             x:ClassModifier="internal"
+             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+             FontSize="{DynamicResource ControlContentThemeFontSize}"
+             Focusable="True"
+             KeyboardNavigation.IsTabStop="False"
+             KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="dialogData:MessageBoxViewModel">
+            <views:MessageBoxView />
+        </DataTemplate>
+        <DataTemplate DataType="dialogData:InputDialogViewModel">
+            <views:InputDialogView />
+        </DataTemplate>
+        <DataTemplate DataType="dialogData:UsernamePasswordViewModel">
+            <views:UsernamePasswordView />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <!-- Sizes and brushes are the ones of the WinUI ContentDialog. The smoke covers the window while the dialog is open -->
+    <Panel Background="{DynamicResource SmokeFillColorDefaultBrush}">
+        <Border Name="DialogBox"
+                MinWidth="320"
+                MaxWidth="548"
+                MinHeight="184"
+                MaxHeight="756"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                CornerRadius="{DynamicResource OverlayCornerRadius}"
+                BoxShadow="0 32 64 0 #47000000, 0 0 8 0 #3D000000">
+            <!-- Clipping would also hide the shadow, so only the inner border clips the content to the rounded corners -->
+            <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                    BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource OverlayCornerRadius}"
+                    ClipToBounds="True">
+                <Grid RowDefinitions="*,Auto">
+                    <Border Background="{DynamicResource LayerFillColorAltBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="0,0,0,1">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24">
+                                <TextBlock Name="TitleBlock"
+                                           Margin="0,0,0,12"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap"
+                                           IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <ContentPresenter Name="ContentHost" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <!-- Columns and the visibility of the buttons are set by the dialog -->
+                    <UniformGrid Name="CommandSpace"
+                                 Grid.Row="1"
+                                 Rows="1"
+                                 ColumnSpacing="8"
+                                 Margin="24">
+                        <Button Name="PrimaryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                        <Button Name="SecondaryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                        <Button Name="CloseButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                    </UniformGrid>
+                </Grid>
+            </Border>
+        </Border>
+    </Panel>
+</UserControl>

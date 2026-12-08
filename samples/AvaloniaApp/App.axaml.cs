@@ -4,7 +4,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using AvaloniaApp.Shell;
-using Darp.Utils.Dialog.FluentAvalonia;
+using Darp.Utils.Dialog.Avalonia;
 
 public sealed partial class App : Application
 {
