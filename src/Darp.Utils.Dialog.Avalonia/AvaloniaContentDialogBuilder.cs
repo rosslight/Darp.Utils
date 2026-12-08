@@ -79,6 +79,15 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
     }
 
     /// <inheritdoc />
+    public IContentDialogBuilder<TContent> AddClass(string className)
+    {
+        EnsureNotShown();
+        // On the box, so that only this class selects it and not e.g. a class of the window
+        Dialog.DialogBox.Classes.Add(className);
+        return this;
+    }
+
+    /// <inheritdoc />
     public DialogAwaitable<TContent> ShowAsync(CancellationToken cancellationToken = default)
     {
         EnsureNotShown();

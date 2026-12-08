@@ -61,6 +61,11 @@ public interface IContentDialogBuilder<TContent>
     /// <returns> The same <see cref="IContentDialogBuilder{TContent}"/> instance </returns>
     IContentDialogBuilder<TContent> SetClosingOnEscape(bool isClosing);
 
+    /// <summary> Adds a style class to the dialog, e.g. to style a specific dialog from the application styles </summary>
+    /// <param name="className"> The style class to add </param>
+    /// <returns> The same <see cref="IContentDialogBuilder{TContent}"/> instance </returns>
+    IContentDialogBuilder<TContent> AddClass(string className);
+
     /// <summary> Show the current dialog </summary>
     /// <param name="cancellationToken"> The CancellationToken to cancel showing the dialog </param>
     /// <returns> The task with the <see cref="ContentDialogResult{TContent}"/> after the dialog has closed </returns>

@@ -59,6 +59,53 @@ public sealed class ContentDialogTests
         await task;
     }
 
+    [AvaloniaFact]
+    public void ShowAsync_WithWideContent_ShouldLimitWidthLikeWinUI()
+    {
+        Window window = CreateWindow();
+        var dialog = new ContentDialog { DialogContent = new Border { Width = 1000 } };
+
+        Show(dialog, window);
+
+        dialog.DialogBox.Bounds.Width.ShouldBe(548);
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("MinWidth", 400, 1, 1)]
+    [InlineData("MaxWidth", 700, 1000, 1)]
+    [InlineData("MinHeight", 400, 1, 1)]
+    [InlineData("MaxHeight", 300, 1, 1000)]
+    public void ShowAsync_WithStyle_ShouldOverrideSize(
+        string size,
+        double styleValue,
+        double contentWidth,
+        double contentHeight
+    )
+    {
+        StyledProperty<double> property = size switch
+        {
+            "MinWidth" => Layoutable.MinWidthProperty,
+            "MaxWidth" => Layoutable.MaxWidthProperty,
+            "MinHeight" => Layoutable.MinHeightProperty,
+            _ => Layoutable.MaxHeightProperty,
+        };
+        Window window = CreateWindow();
+        window.Styles.Add(
+            new Style(x => x.OfType<ContentDialogBox>()) { Setters = { new Setter(property, styleValue) } }
+        );
+        var dialog = new ContentDialog
+        {
+            DialogContent = new Border { Width = contentWidth, Height = contentHeight },
+        };
+
+        Show(dialog, window);
+
+        Size bounds = dialog.DialogBox.Bounds.Size;
+        (size.EndsWith("Width", StringComparison.Ordinal) ? bounds.Width : bounds.Height).ShouldBe(styleValue);
+        dialog.Close(ContentDialogResult.None);
+    }
+
     [AvaloniaTheory]
     [InlineData(ContentDialogButton.Primary)]
     [InlineData(ContentDialogButton.Secondary)]

@@ -177,4 +177,13 @@
   <data name="Dialogs.AutoClose.Message" xml:space="preserve">
     <value>This dialog closes in two seconds.</value>
   </data>
+  <data name="Dialogs.Wide.Header" xml:space="preserve">
+    <value>Wide dialog</value>
+  </data>
+  <data name="Dialogs.Wide.Description" xml:space="preserve">
+    <value>A style class makes this dialog wider</value>
+  </data>
+  <data name="Dialogs.Wide.Message" xml:space="preserve">
+    <value>This dialog has the style class "wide". A style in App.axaml makes the dialog box of dialogs with this class wider, so this dialog is wider than the others, which keep the default sizes of the WinUI ContentDialog.</value>
+  </data>
 </root>

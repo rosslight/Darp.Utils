@@ -25,6 +25,10 @@
                                Description="{CompiledBinding I18N.Dialogs_SignIn_Description}"
                                IsClickEnabled="True"
                                Command="{CompiledBinding ShowSignInCommand}" />
+            <darp:SettingsCard Header="{CompiledBinding I18N.Dialogs_Wide_Header}"
+                               Description="{CompiledBinding I18N.Dialogs_Wide_Description}"
+                               IsClickEnabled="True"
+                               Command="{CompiledBinding ShowWideCommand}" />
             <darp:SettingsCard Header="{CompiledBinding I18N.Dialogs_AutoClose_Header}"
                                Description="{CompiledBinding I18N.Dialogs_AutoClose_Description}"
                                IsClickEnabled="True"
