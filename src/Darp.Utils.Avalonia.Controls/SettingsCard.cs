@@ -20,7 +20,7 @@ using global::Avalonia.Layout;
 /// Requires <see cref="ControlStyles"/> to be added to the application styles.
 /// </remarks>
 [PseudoClasses(NarrowPseudoClass, VeryNarrowPseudoClass, ContentOnlyPseudoClass)]
-public class SettingsCard : Button
+public sealed class SettingsCard : Button
 {
     private const string NarrowPseudoClass = ":narrow";
     private const string VeryNarrowPseudoClass = ":very-narrow";
@@ -280,7 +280,7 @@ public class SettingsCard : Button
 
 /// <summary> Exposes a <see cref="SettingsCard"/> as a button when it is clickable and as a group otherwise </summary>
 /// <param name="owner"> The card </param>
-public class SettingsCardAutomationPeer(SettingsCard owner) : ButtonAutomationPeer(owner)
+internal sealed class SettingsCardAutomationPeer(SettingsCard owner) : ButtonAutomationPeer(owner)
 {
     private readonly SettingsCard _owner = owner;
 

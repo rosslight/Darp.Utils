@@ -16,7 +16,7 @@ using global::Avalonia.VisualTree;
 /// <see cref="SettingsCard"/> items are shown as rows separated by dividers.
 /// </summary>
 /// <remarks> Requires <see cref="ControlStyles"/> to be added to the application styles. </remarks>
-public class SettingsExpander : ItemsControl
+public sealed class SettingsExpander : ItemsControl
 {
     /// <summary> Defines the <see cref="Header"/> property. </summary>
     public static readonly StyledProperty<object?> HeaderProperty =
@@ -119,7 +119,7 @@ internal sealed class SettingsExpanderToggle : ToggleButton
 }
 
 /// <summary> Exposes a <see cref="SettingsExpander"/> as an expandable group named after its header </summary>
-public class SettingsExpanderAutomationPeer : ControlAutomationPeer, IExpandCollapseProvider
+internal sealed class SettingsExpanderAutomationPeer : ControlAutomationPeer, IExpandCollapseProvider
 {
     private readonly SettingsExpander _owner;
 
