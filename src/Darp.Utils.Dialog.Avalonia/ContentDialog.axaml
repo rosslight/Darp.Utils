@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogData="clr-namespace:Darp.Utils.Dialog.DialogData;assembly=Darp.Utils.Dialog"
              xmlns:views="clr-namespace:Darp.Utils.Dialog.Avalonia.DialogData"
+             xmlns:avalonia="clr-namespace:Darp.Utils.Dialog.Avalonia"
              x:Class="Darp.Utils.Dialog.Avalonia.ContentDialog"
              x:ClassModifier="internal"
              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -21,10 +22,9 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <!-- Sizes and brushes are the ones of the WinUI ContentDialog. The sizes are bound to resources, see SizeResources.
-         The smoke covers the window while the dialog is open -->
+    <!-- Sizes and brushes are the ones of the WinUI ContentDialog. The smoke covers the window while the dialog is open -->
     <Panel Background="{DynamicResource SmokeFillColorDefaultBrush}">
-        <Border Name="DialogBox"
+        <avalonia:ContentDialogBox Name="DialogBox"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 CornerRadius="{DynamicResource OverlayCornerRadius}"
@@ -63,6 +63,6 @@
                     </UniformGrid>
                 </Grid>
             </Border>
-        </Border>
+        </avalonia:ContentDialogBox>
     </Panel>
 </UserControl>
