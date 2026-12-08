@@ -17,7 +17,7 @@ using global::Avalonia.Layout;
 /// <remarks>
 /// The card is passive by default. Set <see cref="IsClickEnabled"/> to make the whole card behave like a button,
 /// e.g. to navigate to a settings page.
-/// Requires <see cref="DarpUtilsStyles"/> to be added to the application styles.
+/// Requires <see cref="DarpControls"/> to be added to the application styles.
 /// </remarks>
 [PseudoClasses(NarrowPseudoClass, VeryNarrowPseudoClass, ContentOnlyPseudoClass)]
 public class SettingsCard : Button

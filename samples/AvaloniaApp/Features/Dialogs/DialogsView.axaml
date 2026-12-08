@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:AvaloniaApp.Features.Dialogs"
              xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls"
-             xmlns:darp="clr-namespace:Darp.Utils.Avalonia.Controls;assembly=Darp.Utils.Avalonia"
+             xmlns:darp="https://github.com/rosslight/Darp.Utils"
              mc:Ignorable="d"
              d:DesignWidth="800"
              d:DesignHeight="450"

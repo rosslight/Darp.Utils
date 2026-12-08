@@ -11,6 +11,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Darp.Utils.Avalonia\Darp.Utils.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Darp.Utils.Avalonia.Controls\Darp.Utils.Avalonia.Controls.csproj" />
   </ItemGroup>
 </Project>

@@ -4,7 +4,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsAotCompatible>true</IsAotCompatible>
     <LangVersion>preview</LangVersion>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <Description>A collection of helpful classes and methods when working with Avalonia</Description>
   </PropertyGroup>
   <ItemGroup>

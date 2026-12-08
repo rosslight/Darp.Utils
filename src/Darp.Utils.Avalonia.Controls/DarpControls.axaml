@@ -1,12 +1,12 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Darp.Utils.Avalonia.Controls"
-        x:Class="Darp.Utils.Avalonia.DarpUtilsStyles">
+        x:Class="Darp.Utils.Avalonia.Controls.DarpControls">
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="avares://Darp.Utils.Avalonia/Controls/SettingsCard.axaml" />
-                <ResourceInclude Source="avares://Darp.Utils.Avalonia/Controls/SettingsExpander.axaml" />
+                <ResourceInclude Source="avares://Darp.Utils.Avalonia.Controls/SettingsCard.axaml" />
+                <ResourceInclude Source="avares://Darp.Utils.Avalonia.Controls/SettingsExpander.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Styles.Resources>

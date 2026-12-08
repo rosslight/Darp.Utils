@@ -1,7 +1,6 @@
-namespace Darp.Utils.Avalonia.Tests;
+namespace Darp.Utils.Avalonia.Controls.Tests;
 
 using global::Avalonia;
-using Darp.Utils.Avalonia.Controls;
 using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;

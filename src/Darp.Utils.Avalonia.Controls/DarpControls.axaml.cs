@@ -1,4 +1,4 @@
-namespace Darp.Utils.Avalonia;
+namespace Darp.Utils.Avalonia.Controls;
 
 using global::Avalonia.Markup.Xaml;
 using global::Avalonia.Styling;
@@ -8,12 +8,12 @@ using global::Avalonia.Styling;
 /// <code>
 /// &lt;Application.Styles&gt;
 ///     &lt;FluentTheme /&gt;
-///     &lt;darp:DarpUtilsStyles /&gt;
+///     &lt;darp:DarpControls /&gt;
 /// &lt;/Application.Styles&gt;
 /// </code>
 /// </summary>
-public sealed class DarpUtilsStyles : Styles
+public sealed class DarpControls : Styles
 {
-    /// <summary> Initializes a new instance of the <see cref="DarpUtilsStyles"/> class. </summary>
-    public DarpUtilsStyles() => AvaloniaXamlLoader.Load(this);
+    /// <summary> Initializes a new instance of the <see cref="DarpControls"/> class. </summary>
+    public DarpControls() => AvaloniaXamlLoader.Load(this);
 }

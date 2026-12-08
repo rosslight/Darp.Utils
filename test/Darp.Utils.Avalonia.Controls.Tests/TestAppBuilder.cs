@@ -1,4 +1,4 @@
-namespace Darp.Utils.Avalonia.Tests;
+namespace Darp.Utils.Avalonia.Controls.Tests;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
@@ -14,9 +14,11 @@ public class TestApp : Application
         // FluentTheme does not define the Windows Fluent design tokens
         Resources.MergedDictionaries.Add(
             (IResourceProvider)
-                AvaloniaXamlLoader.Load(new Uri("avares://Darp.Utils.Avalonia/Themes/FluentDesignTokens.axaml"))
+                AvaloniaXamlLoader.Load(
+                    new Uri("avares://Darp.Utils.Avalonia.Controls/Themes/FluentDesignTokens.axaml")
+                )
         );
-        Styles.Add(new DarpUtilsStyles());
+        Styles.Add(new DarpControls());
         base.OnFrameworkInitializationCompleted();
     }
 }

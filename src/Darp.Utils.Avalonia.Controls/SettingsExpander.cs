@@ -15,7 +15,7 @@ using global::Avalonia.VisualTree;
 /// An expander whose header looks like a <see cref="SettingsCard"/>. The items are shown when the expander is expanded.
 /// <see cref="SettingsCard"/> items are shown as rows separated by dividers.
 /// </summary>
-/// <remarks> Requires <see cref="DarpUtilsStyles"/> to be added to the application styles. </remarks>
+/// <remarks> Requires <see cref="DarpControls"/> to be added to the application styles. </remarks>
 public class SettingsExpander : ItemsControl
 {
     /// <summary> Defines the <see cref="Header"/> property. </summary>

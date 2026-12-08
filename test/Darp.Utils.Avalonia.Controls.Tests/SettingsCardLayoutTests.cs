@@ -1,7 +1,6 @@
-namespace Darp.Utils.Avalonia.Tests;
+namespace Darp.Utils.Avalonia.Controls.Tests;
 
 using global::Avalonia;
-using Darp.Utils.Avalonia.Controls;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Layout;
