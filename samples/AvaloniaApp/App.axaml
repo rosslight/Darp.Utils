@@ -1,6 +1,5 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:fluentAvalonia="clr-namespace:FluentAvalonia.Styling;assembly=FluentAvalonia"
              xmlns:fluent2="clr-namespace:Avalonia.Themes.Fluent2;assembly=Avalonia.Themes.Fluent2"
              xmlns:avaloniaApp="clr-namespace:AvaloniaApp"
              xmlns:darp="https://github.com/rosslight/Darp.Utils"
@@ -19,8 +18,6 @@
     </Application.Resources>
 
     <Application.Styles>
-        <!-- FluentAvalonia only provides the dialogs. Fluent2 comes later and styles everything else -->
-        <fluentAvalonia:FluentAvaloniaTheme />
         <fluent2:Fluent2Theme />
         <darp:ControlStyles />
         <StyleInclude Source="avares://AvaloniaApp/Styling/AppStyles.axaml" />
