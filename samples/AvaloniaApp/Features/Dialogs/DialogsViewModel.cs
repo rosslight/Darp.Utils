@@ -54,6 +54,14 @@ public sealed partial class DialogsViewModel(IDialogService dialogService) : Vie
             .ShowAsync(cancellationToken);
 
     [RelayCommand]
+    private async Task ShowWideAsync(CancellationToken cancellationToken) =>
+        await dialogService
+            .CreateMessageBoxDialog(I18N.Dialogs_Wide_Header, I18N.Dialogs_Wide_Message)
+            .SetPrimaryButton(I18N.Common_Ok)
+            .AddClass("wide")
+            .ShowAsync(cancellationToken);
+
+    [RelayCommand]
     private async Task ShowAutoCloseAsync(CancellationToken cancellationToken)
     {
         // Disposing the dialog closes it

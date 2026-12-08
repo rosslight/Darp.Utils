@@ -9,6 +9,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Darp.Utils.Dialog;
@@ -127,6 +129,58 @@ public class AvaloniaDialogServiceTests
         contentReceivedOnClick.ShouldBe(content);
         result.Result.ShouldBe(ContentDialogResult.None);
         result.Content.ShouldBe(content);
+        window.Close();
+    }
+
+    [AvaloniaTheory(Timeout = 5000)]
+    [InlineData("MinWidth", 400, 1, 1)]
+    [InlineData("MaxWidth", 700, 1000, 1)]
+    [InlineData("MinHeight", 400, 1, 1)]
+    [InlineData("MaxHeight", 300, 1, 1000)]
+    public async Task AddClass_ShouldLetApplicationStyleSizeDialog(
+        string size,
+        double styleValue,
+        double contentWidth,
+        double contentHeight
+    )
+    {
+        // Arrange
+        StyledProperty<double> property = size switch
+        {
+            "MinWidth" => Layoutable.MinWidthProperty,
+            "MaxWidth" => Layoutable.MaxWidthProperty,
+            "MinHeight" => Layoutable.MinHeightProperty,
+            _ => Layoutable.MaxHeightProperty,
+        };
+        var service = new AvaloniaDialogService();
+        var window = new Window { Width = 1200, Height = 800 };
+        // The style that is documented to size a specific dialog
+        window.Styles.Add(
+            new Style(x =>
+                x.OfType<FAContentDialog>().Class("custom").Template().OfType<Border>().Name("BackgroundElement")
+            )
+            {
+                Setters = { new Setter(property, styleValue) },
+            }
+        );
+        window.Show();
+        var content = new Border { Width = contentWidth, Height = contentHeight };
+        FluentAvaloniaContentDialogBuilder<Border> builder = Dispatcher.UIThread.Invoke(() =>
+            new FluentAvaloniaContentDialogBuilder<Border>(service, "Title", content, window)
+        );
+        Size? bounds = null;
+        builder.Dialog.Opened += (sender, _) =>
+        {
+            bounds = sender.GetFirstDescendant<Border>("BackgroundElement").Bounds.Size;
+            sender.Hide();
+        };
+
+        // Act
+        await builder.AddClass("custom").ShowAsync();
+
+        // Assert
+        Size actual = bounds.ShouldNotBeNull();
+        (size.EndsWith("Width", StringComparison.Ordinal) ? actual.Width : actual.Height).ShouldBe(styleValue);
         window.Close();
     }
 

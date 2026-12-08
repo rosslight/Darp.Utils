@@ -21,13 +21,10 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <!-- Sizes and brushes are the ones of the WinUI ContentDialog. The smoke covers the window while the dialog is open -->
+    <!-- Sizes and brushes are the ones of the WinUI ContentDialog. The sizes are bound to resources, see SizeResources.
+         The smoke covers the window while the dialog is open -->
     <Panel Background="{DynamicResource SmokeFillColorDefaultBrush}">
         <Border Name="DialogBox"
-                MinWidth="320"
-                MaxWidth="548"
-                MinHeight="184"
-                MaxHeight="756"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 CornerRadius="{DynamicResource OverlayCornerRadius}"

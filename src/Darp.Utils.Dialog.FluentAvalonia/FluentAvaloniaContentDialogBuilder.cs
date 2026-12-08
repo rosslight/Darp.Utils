@@ -211,6 +211,14 @@ public sealed class FluentAvaloniaContentDialogBuilder<TContent> : IContentDialo
     }
 
     /// <inheritdoc />
+    public IContentDialogBuilder<TContent> AddClass(string className)
+    {
+        EnsureNotShown();
+        Dialog.Classes.Add(className);
+        return this;
+    }
+
+    /// <inheritdoc />
     public DialogAwaitable<TContent> ShowAsync(CancellationToken cancellationToken = default)
     {
 #pragma warning disable CA2000 // Call System.IDisposable.Dispose on object before all references to it are out of scope

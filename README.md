@@ -102,6 +102,24 @@ await dialogService.CreateContentDialog("Title", viewModel)
     .ShowAsync();
 ```
 
+Like the WinUI `ContentDialog`, a dialog is between 320 and 548 wide. The resources `ContentDialogMinWidth`, `ContentDialogMaxWidth`,
+`ContentDialogMinHeight` and `ContentDialogMaxHeight` change the size of all dialogs. To style specific dialogs, add a class:
+```csharp
+await dialogService.CreateContentDialog("Title", viewModel).AddClass("wide").ShowAsync();
+```
+```xml
+<Application.Styles>
+    <!-- Darp.Utils.Dialog.Avalonia -->
+    <Style Selector=".wide Border#DialogBox">
+        <Setter Property="MaxWidth" Value="800" />
+    </Style>
+    <!-- Darp.Utils.Dialog.FluentAvalonia -->
+    <Style Selector="FAContentDialog.wide /template/ Border#BackgroundElement">
+        <Setter Property="MaxWidth" Value="800" />
+    </Style>
+</Application.Styles>
+```
+
 ## Darp.Utils.Avalonia
 [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Avalonia.svg)](https://www.nuget.org/packages/Darp.Utils.Avalonia)
 [![Downloads](https://img.shields.io/nuget/dt/Darp.Utils.Avalonia)](https://www.nuget.org/packages/Darp.Utils.Avalonia)

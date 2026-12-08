@@ -4,6 +4,7 @@ using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.ApplicationLifetimes;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Data;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.VisualTree;
@@ -16,6 +17,16 @@ using global::Avalonia.VisualTree;
 /// </summary>
 internal sealed partial class ContentDialog : UserControl
 {
+    // The resource keys and defaults of the WinUI ContentDialog for the size of the dialog box.
+    // XAML has no default for a missing resource, so the sizes are bound here
+    private static readonly (StyledProperty<double> Property, string Key, double Default)[] SizeResources =
+    [
+        (MinWidthProperty, "ContentDialogMinWidth", 320),
+        (MaxWidthProperty, "ContentDialogMaxWidth", 548),
+        (MinHeightProperty, "ContentDialogMinHeight", 184),
+        (MaxHeightProperty, "ContentDialogMaxHeight", 756),
+    ];
+
     private TaskCompletionSource<ContentDialogResult>? _showing;
     private TopLevel? _topLevel;
     private IInputElement? _previousFocus;
@@ -26,6 +37,13 @@ internal sealed partial class ContentDialog : UserControl
         PrimaryButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Primary);
         SecondaryButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Secondary);
         CloseButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Close);
+        // The sizes are template values, like in the template of the WinUI ContentDialog.
+        // So an application style with a class overrides them, e.g. '.wide Border#DialogBox'
+        foreach ((StyledProperty<double> property, var key, var defaultValue) in SizeResources)
+        {
+            IObservable<object?> value = DialogBox.GetResourceObservable(key, x => x is double ? x : defaultValue);
+            DialogBox.Bind(property, value, BindingPriority.Template);
+        }
         UpdateButtons();
     }
 
