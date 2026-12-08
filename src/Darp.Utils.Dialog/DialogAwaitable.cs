@@ -16,7 +16,7 @@ public readonly struct DialogAwaitable<TContent>(
     private readonly CancellationTokenSource _closeDialogSource = closeDialogSource;
 
     /// <summary> Gets the <see cref="CancellationToken"/> which notifies when the dialog has closed </summary>
-    public CancellationToken Token { get; } = closeDialogSource.Token;
+    public CancellationToken Token { get; } = GetToken(closeDialogSource);
 
     /// <summary> <c>False</c>, if the dialog is still showing, <c>true</c> otherwise </summary>
     public bool IsClosed => _dialogTask.IsCompleted || Token.IsCancellationRequested;
@@ -24,6 +24,19 @@ public readonly struct DialogAwaitable<TContent>(
     /// <summary> Gets an awaiter used to await this <see cref="DialogAwaitable{TContent}"/>. </summary>
     /// <returns> An awaiter instance. </returns>
     public TaskAwaiter<ContentDialogResult<TContent>> GetAwaiter() => _dialogTask.GetAwaiter();
+
+    // The dialog task disposes the source when the dialog closes, which can happen before the awaitable exists
+    private static CancellationToken GetToken(CancellationTokenSource closeDialogSource)
+    {
+        try
+        {
+            return closeDialogSource.Token;
+        }
+        catch (ObjectDisposedException)
+        {
+            return new CancellationToken(canceled: true);
+        }
+    }
 
     /// <summary> Disposes of the current dialog. If still open, the dialog will be closed </summary>
     public void Dispose()
