@@ -143,11 +143,18 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
         }
         finally
         {
-            await source.CancelAsync().ConfigureAwait(true);
-            source.Dispose();
-            foreach (IDisposable disposable in _disposables)
-                disposable.Dispose();
-            _disposables.Clear();
+            // Callers listen to the token, so they can throw
+            try
+            {
+                await source.CancelAsync().ConfigureAwait(true);
+            }
+            finally
+            {
+                source.Dispose();
+                foreach (IDisposable disposable in _disposables)
+                    disposable.Dispose();
+                _disposables.Clear();
+            }
         }
     }
 
@@ -180,11 +187,18 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
             async (_, args) =>
             {
                 var deferral = args.GetDeferral();
+                CancellationToken token = _cancelTokenSource?.Token ?? default;
                 isRunning = true;
                 Update();
+                // The dialog stays open unless the callback returns true. A failing callback does not close it
+                args.Cancel = true;
                 try
                 {
-                    args.Cancel = !await onClick(Content, _cancelTokenSource?.Token ?? default).ConfigureAwait(true);
+                    args.Cancel = !await onClick(Content, token).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    // The dialog was closed while the callback ran
                 }
                 finally
                 {
@@ -196,8 +210,30 @@ internal sealed class AvaloniaContentDialogBuilder<TContent> : IContentDialogBui
         );
     }
 
-    private void Subscribe<T>(IObservable<T> observable, Action<T> onNext) =>
-        _disposables.Add(observable.Subscribe(new ActionObserver<T>(value => RunOnDispatcher(() => onNext(value)))));
+    // Values from other threads are applied later on the dispatcher. Each update applies the latest value,
+    // so a value queued from another thread cannot overwrite a newer one
+    private void Subscribe<T>(IObservable<T> observable, Action<T> onNext)
+    {
+        var gate = new Lock();
+        T latest = default!;
+        void Apply()
+        {
+            T value;
+            lock (gate)
+                value = latest;
+            onNext(value);
+        }
+        _disposables.Add(
+            observable.Subscribe(
+                new ActionObserver<T>(value =>
+                {
+                    lock (gate)
+                        latest = value;
+                    RunOnDispatcher(Apply);
+                })
+            )
+        );
+    }
 
     private void RunOnDispatcher(Action action)
     {

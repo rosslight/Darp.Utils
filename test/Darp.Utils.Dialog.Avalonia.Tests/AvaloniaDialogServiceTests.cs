@@ -63,20 +63,51 @@ public sealed class AvaloniaDialogServiceTests
     }
 
     [AvaloniaFact]
-    public void SetButtons_IsEnabled_ShouldEnableButtons()
+    public async Task SetButtons_IsEnabled_ShouldEnableButtons()
     {
-        var builder = new AvaloniaContentDialogBuilder<int>("Title", 42);
+        Window window = CreateWindow();
+        var builder = new AvaloniaContentDialogBuilder<int>("Title", 42, window);
         var isPrimaryEnabled = new BehaviorSubject<bool>(false);
         var isSecondaryEnabled = new BehaviorSubject<bool>(true);
+        var clicks = 0;
+        builder
+            .SetPrimaryButton("Primary", isPrimaryEnabled, (_, _) => Task.FromResult(++clicks > 1))
+            .SetSecondaryButton("Secondary", isSecondaryEnabled);
+        DialogAwaitable<int> dialog = Show(builder);
+        Button primary = GetButton(builder, "PART_PrimaryButton");
+        Button secondary = GetButton(builder, "PART_SecondaryButton");
 
-        builder.SetPrimaryButton("Primary", isPrimaryEnabled).SetSecondaryButton("Secondary", isSecondaryEnabled);
-
-        builder.Dialog.IsPrimaryButtonEnabled.ShouldBeFalse();
-        builder.Dialog.IsSecondaryButtonEnabled.ShouldBeTrue();
+        primary.IsEffectivelyEnabled.ShouldBeFalse();
+        secondary.IsEffectivelyEnabled.ShouldBeTrue();
+        Click(window, primary);
+        clicks.ShouldBe(0);
         isPrimaryEnabled.OnNext(true);
         isSecondaryEnabled.OnNext(false);
-        builder.Dialog.IsPrimaryButtonEnabled.ShouldBeTrue();
-        builder.Dialog.IsSecondaryButtonEnabled.ShouldBeFalse();
+        primary.IsEffectivelyEnabled.ShouldBeTrue();
+        secondary.IsEffectivelyEnabled.ShouldBeFalse();
+        Click(window, primary);
+        clicks.ShouldBe(1);
+        dialog.IsClosed.ShouldBeFalse();
+        dialog.Dispose();
+        await dialog;
+    }
+
+    [AvaloniaFact]
+    public async Task SetButtons_IsEnabledFromOtherThread_ShouldApplyLatestValue()
+    {
+        Window window = CreateWindow();
+        var builder = new AvaloniaContentDialogBuilder<int>("Title", 42, window);
+        var isEnabled = new Subject<bool>();
+        builder.SetPrimaryButton("Primary", isEnabled);
+        DialogAwaitable<int> dialog = Show(builder);
+
+        await Task.Run(() => isEnabled.OnNext(false));
+        isEnabled.OnNext(true);
+        Dispatcher.UIThread.RunJobs();
+
+        GetButton(builder, "PART_PrimaryButton").IsEffectivelyEnabled.ShouldBeTrue();
+        dialog.Dispose();
+        await dialog;
     }
 
     [AvaloniaFact]
@@ -139,6 +170,49 @@ public sealed class AvaloniaDialogServiceTests
         dialog.IsClosed.ShouldBeFalse();
         dialog.Dispose();
         (await dialog).Result.ShouldBe(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public async Task PrimaryButtonClick_ThrowingHandler_ShouldKeepDialogOpen()
+    {
+        Window window = CreateWindow();
+        var builder = new AvaloniaContentDialogBuilder<int>("Title", 42, window);
+        var completion = new TaskCompletionSource<bool>();
+        builder.SetPrimaryButton("Primary", onClick: (_, _) => completion.Task);
+        DialogAwaitable<int> dialog = Show(builder);
+        Click(window, GetButton(builder, "PART_PrimaryButton"));
+
+        completion.SetException(new InvalidOperationException("Failed"));
+        Should.Throw<InvalidOperationException>(() => Dispatcher.UIThread.RunJobs());
+        Dispatcher.UIThread.RunJobs();
+
+        dialog.IsClosed.ShouldBeFalse();
+        builder.Dialog.IsPrimaryButtonEnabled.ShouldBeTrue();
+        dialog.Dispose();
+        (await dialog).Result.ShouldBe(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public async Task PrimaryButtonClick_CanceledByClosingDialog_ShouldCloseWithoutError()
+    {
+        Window window = CreateWindow();
+        var builder = new AvaloniaContentDialogBuilder<int>("Title", 42, window);
+        builder.SetPrimaryButton(
+            "Primary",
+            onClick: async (_, token) =>
+            {
+                await Task.Delay(Timeout.Infinite, token);
+                return true;
+            }
+        );
+        DialogAwaitable<int> dialog = Show(builder);
+        Click(window, GetButton(builder, "PART_PrimaryButton"));
+
+        dialog.Dispose();
+        ContentDialogResult<int> result = await dialog;
+        Dispatcher.UIThread.RunJobs();
+
+        result.Result.ShouldBe(ContentDialogResult.None);
     }
 
     [AvaloniaFact]
