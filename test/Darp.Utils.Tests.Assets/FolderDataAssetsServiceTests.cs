@@ -80,6 +80,26 @@ public sealed class FolderDataAssetsServiceTests
     }
 
     [Fact]
+    public async Task EnumerateFiles_WhileWriting_ShouldOnlyReturnAssets()
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using IDisposable dis = CreateTemporaryFolderAssetsService(out IFolderAssetsService appDataService);
+        await appDataService.WriteTextAsync(FileName1, "Old", cancellationToken);
+
+        // Act
+        string[] filesWhileWriting;
+        await using (Stream stream = appDataService.GetWriteOnlySteam(FileName1))
+        {
+            await stream.WriteAsync("New"u8.ToArray(), cancellationToken);
+            filesWhileWriting = appDataService.EnumerateFiles().ToArray();
+        }
+
+        // Assert
+        filesWhileWriting.ShouldBe([FileName1]);
+    }
+
+    [Fact]
     public async Task WriteTextAsync_WithFileNameNearLengthLimit_ShouldWriteFile()
     {
         // Arrange

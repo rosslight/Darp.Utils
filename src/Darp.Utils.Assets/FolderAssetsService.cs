@@ -26,7 +26,7 @@ public class FolderAssetsService(string folderPath, string relativePath) : IFold
         var glob = new Glob($"{BasePath}/{searchPattern}");
         foreach (var filePath in Directory.EnumerateFiles(BasePath, "*", SearchOption.AllDirectories))
         {
-            if (!glob.IsMatch(filePath))
+            if (!glob.IsMatch(filePath) || ReplaceOnDisposeFileStream.IsTempFile(filePath))
                 continue;
             var xx = filePath.Replace('\\', '/');
             xx = _noBasePathRegex.Replace(xx, "");
@@ -55,10 +55,17 @@ public class FolderAssetsService(string folderPath, string relativePath) : IFold
     private sealed class ReplaceOnDisposeFileStream(string tempPath, string targetPath, FileAttributes? fileAttributes)
         : FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)
     {
+        private const string TempFileExtension = ".tmp";
+
         private readonly string _tempPath = tempPath;
         private readonly string _targetPath = targetPath;
         private readonly FileAttributes? _fileAttributes = fileAttributes;
         private bool _isDisposed;
+
+        /// <summary> Temporary files are not assets: they disappear on dispose or are left over by a crash </summary>
+        public static bool IsTempFile(string path) =>
+            Path.GetExtension(path) == TempFileExtension
+            && Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _);
 
         public static ReplaceOnDisposeFileStream Open(string targetPath, FileAttributes? fileAttributes)
         {
@@ -70,7 +77,7 @@ public class FolderAssetsService(string folderPath, string relativePath) : IFold
             Directory.CreateDirectory(directoryPath);
             // The temporary file has to be in the same directory, so moving it is a rename on the same volume.
             // Its name does not include the target name, which might already be close to the file name length limit
-            var tempPath = Path.Join(directoryPath, $"{Guid.NewGuid():N}.tmp");
+            var tempPath = Path.Join(directoryPath, $"{Guid.NewGuid():N}{TempFileExtension}");
             return new ReplaceOnDisposeFileStream(tempPath, targetPath, fileAttributes);
         }
 
