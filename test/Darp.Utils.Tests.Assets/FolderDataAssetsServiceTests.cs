@@ -79,6 +79,23 @@ public sealed class FolderDataAssetsServiceTests
         appDataService.EnumerateFiles().ShouldBe([FileName1]);
     }
 
+    [Fact]
+    public async Task WriteTextAsync_WithFileNameNearLengthLimit_ShouldWriteFile()
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using IDisposable dis = CreateTemporaryFolderAssetsService(out IFolderAssetsService appDataService);
+        // Common file systems limit a file name to 255 bytes
+        var fileName = new string('a', 250) + ".txt";
+
+        // Act
+        await appDataService.WriteTextAsync(fileName, "Content", cancellationToken);
+
+        // Assert
+        var content = await appDataService.ReadTextAsync(fileName, cancellationToken);
+        content.ShouldBe("Content");
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

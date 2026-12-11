@@ -68,8 +68,9 @@ public class FolderAssetsService(string folderPath, string relativePath) : IFold
                 Path.GetDirectoryName(targetPath)
                 ?? throw new DirectoryNotFoundException("Could not get directory name");
             Directory.CreateDirectory(directoryPath);
-            // The temporary file has to be in the same directory, so moving it is a rename on the same volume
-            var tempPath = Path.Join(directoryPath, $"{Path.GetFileName(targetPath)}.{Guid.NewGuid():N}.tmp");
+            // The temporary file has to be in the same directory, so moving it is a rename on the same volume.
+            // Its name does not include the target name, which might already be close to the file name length limit
+            var tempPath = Path.Join(directoryPath, $"{Guid.NewGuid():N}.tmp");
             return new ReplaceOnDisposeFileStream(tempPath, targetPath, fileAttributes);
         }
 
