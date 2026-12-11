@@ -122,6 +122,44 @@ public sealed class ConfigurationServiceTests
     }
 
     [Fact]
+    public async Task UpdateConfigAsync_WhenCancelledDuringUpdate_ShouldKeepPreviousConfigOnDisk()
+    {
+        // Arrange
+        var assetsService = new FolderAssetsService(Path.GetTempPath(), $"DarpUtils_{Guid.NewGuid()}");
+        try
+        {
+            using var configurationService = new ConfigService<TestConfig>(ConfigFileName, assetsService);
+            var initialConfig = new TestConfig { Setting = "Initial" };
+            await configurationService.LoadConfigAsync(() => initialConfig, CancellationToken);
+            using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+
+            // Act
+            Func<Task> act = () =>
+                configurationService.UpdateConfigAsync(
+                    config =>
+                    {
+                        cancellationTokenSource.Cancel();
+                        return config with { Setting = "Updated" };
+                    },
+                    cancellationTokenSource.Token
+                );
+
+            // Assert
+            await act.ShouldThrowAsync<OperationCanceledException>();
+            using var reloadingService = new ConfigService<TestConfig>(ConfigFileName, assetsService);
+            TestConfig reloadedConfig = await reloadingService.LoadConfigAsync(
+                () => throw new ShouldAssertException("Config file should still exist"),
+                CancellationToken
+            );
+            reloadedConfig.ShouldBe(initialConfig);
+        }
+        finally
+        {
+            Directory.Delete(assetsService.BasePath, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task UpdateConfigAsync_WhenNotLoaded_ShouldThrowInvalidOperationException()
     {
         // Arrange

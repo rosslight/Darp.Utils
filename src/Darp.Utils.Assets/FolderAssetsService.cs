@@ -40,40 +40,82 @@ public class FolderAssetsService(string folderPath, string relativePath) : IFold
     public Stream GetReadOnlyStream(string path) => File.OpenRead(Path.Join(BasePath, path));
 
     /// <inheritdoc />
-    public Stream GetWriteOnlySteam(string path)
-    {
-        var joinedPath = Path.Join(BasePath, path);
-        if (Exists(path))
-            return File.OpenWrite(joinedPath);
-
-        var directoryPath =
-            Path.GetDirectoryName(joinedPath) ?? throw new DirectoryNotFoundException("Could not get directory name");
-        Directory.CreateDirectory(directoryPath);
-        return File.OpenWrite(joinedPath);
-    }
+    /// <remarks> The stream starts empty. Its content replaces the file when the stream is disposed. </remarks>
+    public Stream GetWriteOnlySteam(string path) => ReplaceOnDisposeFileStream.Open(Path.Join(BasePath, path), null);
 
     /// <inheritdoc />
-    public Stream GetWriteOnlySteam(string path, FileAttributes fileAttributes)
+    /// <remarks> The stream starts empty. Its content replaces the file when the stream is disposed. </remarks>
+    public Stream GetWriteOnlySteam(string path, FileAttributes fileAttributes) =>
+        ReplaceOnDisposeFileStream.Open(Path.Join(BasePath, path), fileAttributes);
+
+    /// <summary>
+    /// Writes to a temporary file next to the target and moves it over the target on dispose.
+    /// Readers of the target see either the old or the new content, never a partial write.
+    /// </summary>
+    private sealed class ReplaceOnDisposeFileStream(string tempPath, string targetPath, FileAttributes? fileAttributes)
+        : FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)
     {
-        var joinedPath = Path.Join(BasePath, path);
-        FileStream stream;
-        if (Exists(path))
+        private readonly string _tempPath = tempPath;
+        private readonly string _targetPath = targetPath;
+        private readonly FileAttributes? _fileAttributes = fileAttributes;
+        private bool _isDisposed;
+
+        public static ReplaceOnDisposeFileStream Open(string targetPath, FileAttributes? fileAttributes)
         {
-            FileAttributes currentAttributes = File.GetAttributes(joinedPath);
-            var hasReadOnlyAttribute = currentAttributes.HasFlag(FileAttributes.ReadOnly);
-            if (hasReadOnlyAttribute)
-                File.SetAttributes(joinedPath, currentAttributes & ~FileAttributes.ReadOnly);
-            stream = File.OpenWrite(joinedPath);
-        }
-        else
-        {
+            // Resolve now, so a change of the working directory before dispose does not move the file elsewhere
+            targetPath = Path.GetFullPath(targetPath);
             var directoryPath =
-                Path.GetDirectoryName(joinedPath)
+                Path.GetDirectoryName(targetPath)
                 ?? throw new DirectoryNotFoundException("Could not get directory name");
             Directory.CreateDirectory(directoryPath);
-            stream = File.OpenWrite(joinedPath);
+            // The temporary file has to be in the same directory, so moving it is a rename on the same volume
+            var tempPath = Path.Join(directoryPath, $"{Path.GetFileName(targetPath)}.{Guid.NewGuid():N}.tmp");
+            return new ReplaceOnDisposeFileStream(tempPath, targetPath, fileAttributes);
         }
-        File.SetAttributes(joinedPath, fileAttributes);
-        return stream;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing || _isDisposed)
+            {
+                base.Dispose(disposing);
+                return;
+            }
+            _isDisposed = true;
+            try
+            {
+                try
+                {
+                    Flush(flushToDisk: true);
+                }
+                finally
+                {
+                    base.Dispose(disposing);
+                }
+                ReplaceTarget();
+            }
+            catch
+            {
+                File.Delete(_tempPath);
+                throw;
+            }
+        }
+
+        private void ReplaceTarget()
+        {
+            if (_fileAttributes is not { } fileAttributes)
+            {
+                File.Move(_tempPath, _targetPath, overwrite: true);
+                return;
+            }
+            // Windows refuses to replace a read-only file
+            if (File.Exists(_targetPath))
+            {
+                FileAttributes currentAttributes = File.GetAttributes(_targetPath);
+                if (currentAttributes.HasFlag(FileAttributes.ReadOnly))
+                    File.SetAttributes(_targetPath, currentAttributes & ~FileAttributes.ReadOnly);
+            }
+            File.Move(_tempPath, _targetPath, overwrite: true);
+            File.SetAttributes(_targetPath, fileAttributes);
+        }
     }
 }

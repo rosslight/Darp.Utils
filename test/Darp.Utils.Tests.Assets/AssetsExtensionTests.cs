@@ -77,6 +77,28 @@ public sealed class AssetsExtensionTests
     }
 
     [Fact]
+    public async Task SerializeJsonAsync_WithAsyncEnumerable_ShouldWriteAllItems()
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        var assetsService = new MemoryAssetsService("base");
+
+        // Act
+        await assetsService.SerializeJsonAsync("values.json", GetValuesAsync(), cancellationToken: cancellationToken);
+
+        // Assert
+        var content = await assetsService.ReadTextAsync("values.json", cancellationToken);
+        content.ShouldBe("[1,2]");
+    }
+
+    private static async IAsyncEnumerable<int> GetValuesAsync()
+    {
+        yield return 1;
+        await Task.Yield();
+        yield return 2;
+    }
+
+    [Fact]
     public async Task CopyToAsync_WhenCalled_CopiesStreamCorrectly()
     {
         // Arrange

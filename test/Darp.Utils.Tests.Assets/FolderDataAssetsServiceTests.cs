@@ -58,23 +58,54 @@ public sealed class FolderDataAssetsServiceTests
     }
 
     [Fact]
-    public async Task GetWriteOnlySteam_WritingToFile_ShouldReturnExistingFile()
+    public async Task GetWriteOnlySteam_WhileWriting_ShouldKeepOldContentUntilDisposed()
     {
         // Arrange
-        const string testFileName = "test.json";
-        var testData = new TestData("Test");
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using IDisposable dis = CreateTemporaryFolderAssetsService(out IFolderAssetsService appDataService);
+        await appDataService.WriteTextAsync(FileName1, "Old", cancellationToken);
 
         // Act
-        await appDataService.SerializeJsonAsync(testFileName, testData);
-        await using Stream stream = appDataService.GetWriteOnlySteam(testFileName);
-
-        stream.SetLength(0);
-        await stream.WriteAsync(Array.Empty<byte>());
-        Func<Task> act = async () => await appDataService.DeserializeJsonAsync<TestData>(testFileName);
+        Stream stream = appDataService.GetWriteOnlySteam(FileName1);
+        await stream.WriteAsync("New"u8.ToArray(), cancellationToken);
+        await stream.FlushAsync(cancellationToken);
+        var contentWhileWriting = await appDataService.ReadTextAsync(FileName1, cancellationToken);
+        await stream.DisposeAsync();
+        var contentAfterDispose = await appDataService.ReadTextAsync(FileName1, cancellationToken);
 
         // Assert
-        await act.ShouldThrowAsync<Exception>();
+        contentWhileWriting.ShouldBe("Old");
+        contentAfterDispose.ShouldBe("New");
+        appDataService.EnumerateFiles().ShouldBe([FileName1]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SerializeJson_WhenSerializationFails_ShouldKeepOldContent(bool useAsync)
+    {
+        // Arrange
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using IDisposable dis = CreateTemporaryFolderAssetsService(out IFolderAssetsService appDataService);
+        await appDataService.SerializeJsonAsync(FileName1, new TestData("Old"), cancellationToken: cancellationToken);
+
+        // Act
+        Func<Task> act = useAsync
+            ? () =>
+                appDataService.SerializeJsonAsync(
+                    FileName1,
+                    new FailingTestData(),
+                    cancellationToken: cancellationToken
+                )
+            : () => Task.Run(() => appDataService.SerializeJson(FileName1, new FailingTestData()), cancellationToken);
+
+        // Assert
+        await act.ShouldThrowAsync<InvalidOperationException>();
+        TestData data = await appDataService.DeserializeJsonAsync<TestData>(
+            FileName1,
+            cancellationToken: cancellationToken
+        );
+        data.ShouldBe(new TestData("Old"));
     }
 
     private const string FileName1 = "test1.json";
@@ -124,3 +155,8 @@ public sealed class FolderDataAssetsServiceTests
 }
 
 file sealed record TestData(string Prop1);
+
+file sealed class FailingTestData
+{
+    public string Prop1 => throw new InvalidOperationException("Serialization failed");
+}

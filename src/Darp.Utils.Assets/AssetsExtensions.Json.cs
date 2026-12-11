@@ -138,9 +138,11 @@ public static partial class AssetsExtensions
     )
     {
         ArgumentNullException.ThrowIfNull(targetAssetsService);
+        // Serialize before opening the stream: disposing it commits whatever was written
+        var content = JsonSerializer.SerializeToUtf8Bytes(value, typeInfo);
         using Stream stream = targetAssetsService.GetWriteOnlySteam(path);
         stream.SetLength(0);
-        JsonSerializer.Serialize(stream, value, typeInfo);
+        stream.Write(content);
     }
 
     /// <summary> Serialize a json from a given value and write it to the asset </summary>
@@ -185,11 +187,18 @@ public static partial class AssetsExtensions
     )
     {
         ArgumentNullException.ThrowIfNull(targetAssetsService);
+        // Serialize and observe cancellation before opening the stream: disposing it commits whatever was written.
+        // Once the stream is open, the write has to run to completion
+        using var content = new MemoryStream();
+        await JsonSerializer.SerializeAsync(content, value, typeInfo, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         Stream stream = targetAssetsService.GetWriteOnlySteam(path);
         await using (stream.ConfigureAwait(false))
         {
             stream.SetLength(0);
-            await JsonSerializer.SerializeAsync(stream, value, typeInfo, cancellationToken).ConfigureAwait(false);
+            await stream
+                .WriteAsync(content.GetBuffer().AsMemory(0, (int)content.Length), CancellationToken.None)
+                .ConfigureAwait(false);
         }
     }
 }
