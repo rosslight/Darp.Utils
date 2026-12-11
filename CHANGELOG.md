@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/rosslight/Darp.Utils/compare/v2.4.0...v2.4.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* replace files atomically when writing through FolderAssetsService ([#79](https://github.com/rosslight/Darp.Utils/issues/79)) ([86fc261](https://github.com/rosslight/Darp.Utils/commit/86fc261234d8335b970dc1c832ad289b4db573c3))
+
 ## [2.4.0](https://github.com/rosslight/Darp.Utils/compare/v2.3.0...v2.4.0) (2026-12-08)
 
 
