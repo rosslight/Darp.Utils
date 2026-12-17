@@ -1,0 +1,68 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Darp.Utils.Avalonia.Controls">
+    <Design.PreviewWith>
+        <controls:NavigationMenu Width="240" Height="240" SelectedIndex="0">
+            <controls:NavigationMenuItem Icon="⌂" Content="Home" />
+            <controls:NavigationMenuItem Icon="⚙" Content="Settings" IsFooter="True" />
+        </controls:NavigationMenu>
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="{x:Type controls:NavigationMenu}" TargetType="controls:NavigationMenu">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <controls:NavigationMenuPanel />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ScrollViewer Name="PART_ScrollViewer"
+                              Background="{TemplateBinding Background}"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ScrollViewer>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type controls:NavigationMenuItem}" TargetType="controls:NavigationMenuItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Margin" Value="4,2" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="ToolTip.Placement" Value="Right" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Viewbox Width="16" Height="16" Margin="12,0"
+                                 IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <ContentPresenter Content="{TemplateBinding Icon}" />
+                        </Viewbox>
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1"
+                                          Padding="8,0" VerticalAlignment="Center"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <Border Grid.ColumnSpan="2" Width="3" Height="16" CornerRadius="2"
+                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                IsVisible="{TemplateBinding IsSelected}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover, ^:selected">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="^:pressed, ^:selected:pointerover">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

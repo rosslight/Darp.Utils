@@ -148,6 +148,7 @@ A collection of classes and methods to help reduce the boilerplate when working 
 
 Fluent controls for Avalonia. They work with `Avalonia.Themes.Fluent2` and FluentAvalonia.
 
+- `NavigationMenu` lists pages with optional icons and footer items. Arrow keys move focus. Handle `ItemInvoked` to respond even when the user picks the current page again.
 - `SettingsCard`, `SettingsExpander`: Settings controls like the ones of the Windows Community Toolkit
 - `ScrollToLatestButton` follows a `ListBox` or `TableView` as rows arrive. Click a row or scroll up to pause. To resume, click the chevron, press End, or scroll to the bottom with the mouse wheel, vertical scrollbar, or touch.
 
@@ -159,6 +160,11 @@ Example:
         <darp:ControlStyles />
     </Application.Styles>
 </Application>
+
+<darp:NavigationMenu SelectedIndex="0">
+    <darp:NavigationMenuItem Content="Home" />
+    <darp:NavigationMenuItem Content="Settings" IsFooter="True" />
+</darp:NavigationMenu>
 
 <darp:SettingsExpander Header="Appearance">
     <darp:SettingsCard Header="Dark mode">

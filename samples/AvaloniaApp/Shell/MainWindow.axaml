@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:darp="https://github.com/rosslight/Darp.Utils"
         xmlns:shell="clr-namespace:AvaloniaApp.Shell"
         xmlns:darp="https://github.com/rosslight/Darp.Utils"
         mc:Ignorable="d"
@@ -18,12 +19,12 @@
         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
     <!-- A pane with the pages on the left, the selected page on a raised layer on the right -->
     <Grid ColumnDefinitions="220,*">
-        <ListBox Name="Navigation" Classes="navigation" Margin="4,8" SelectedIndex="0">
-            <ListBoxItem Content="{CompiledBinding I18N.Settings_Title}" Tag="{CompiledBinding Settings}" />
-            <ListBoxItem Content="{CompiledBinding I18N.Scrolling_Title}" Tag="{CompiledBinding Scrolling}" />
-            <ListBoxItem Content="{CompiledBinding I18N.Validation_Title}" Tag="{CompiledBinding Validation}" />
-            <ListBoxItem Content="{CompiledBinding I18N.Dialogs_Title}" Tag="{CompiledBinding Dialogs}" />
-        </ListBox>
+        <darp:NavigationMenu Name="Navigation" Margin="0,8" SelectedIndex="0">
+            <darp:NavigationMenuItem Content="{CompiledBinding I18N.Settings_Title}" Tag="{CompiledBinding Settings}" />
+            <darp:NavigationMenuItem Content="{CompiledBinding I18N.Scrolling_Title}" Tag="{CompiledBinding Scrolling}" />
+            <darp:NavigationMenuItem Content="{CompiledBinding I18N.Validation_Title}" Tag="{CompiledBinding Validation}" />
+            <darp:NavigationMenuItem Content="{CompiledBinding I18N.Dialogs_Title}" Tag="{CompiledBinding Dialogs}" />
+        </darp:NavigationMenu>
         <Border Grid.Column="1"
                 Background="{DynamicResource LayerFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
