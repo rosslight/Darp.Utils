@@ -7,14 +7,20 @@ using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.VisualTree;
 
 /// <summary>
 /// The pages of an app as a vertical list of icons and labels, e.g. in the pane of a SplitView.
-/// Arrow keys move focus. A click, tap, Enter, Space or a screen reader selects and invokes an item.
-/// Requires <see cref="ControlStyles"/>.
+/// The arrow keys only move the focus. A click, tap, Enter, Space or a screen reader invokes an item:
+/// the item is selected and <see cref="ItemInvoked"/> is raised.
 /// </summary>
+/// <remarks>
+/// An app with its own navigation state navigates on <see cref="ItemInvoked"/> and sets the selection from that state.
+/// A simple app binds to the selection.
+/// Requires <see cref="ControlStyles"/> to be added to the application styles.
+/// </remarks>
 [PseudoClasses(CompactPseudoClass)]
-public sealed class NavigationMenu : SelectingItemsControl
+public sealed class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavigation
 {
     private const string CompactPseudoClass = ":compact";
 
@@ -30,14 +36,16 @@ public sealed class NavigationMenu : SelectingItemsControl
         NavigationMenuItemInvokedEventArgs
     >(nameof(ItemInvoked), RoutingStrategies.Bubble);
 
-    /// <summary> Gets or sets whether to show only icons, with labels as tooltips. </summary>
+    /// <summary> Whether only the icons are shown, with the labels as tooltips, e.g. while the pane is closed </summary>
     public bool IsCompact
     {
         get => GetValue(IsCompactProperty);
         set => SetValue(IsCompactProperty, value);
     }
 
-    /// <summary> Raised after user invocation, even when the item was already selected. </summary>
+    /// <summary>
+    /// Raised when the user invokes an item, also when it is already selected. Setting the selection from code never raises it.
+    /// </summary>
     public event EventHandler<NavigationMenuItemInvokedEventArgs>? ItemInvoked
     {
         add => AddHandler(ItemInvokedEvent, value);
@@ -51,16 +59,6 @@ public sealed class NavigationMenu : SelectingItemsControl
         base.OnPropertyChanged(change);
         if (change.Property == IsCompactProperty)
             PseudoClasses.Set(CompactPseudoClass, IsCompact);
-        else if (
-            change.Property == SelectedIndexProperty
-            && SelectedIndex < 0
-            && ItemsPanelRoot is NavigationMenuPanel panel
-        )
-        {
-            // The selection anchor can still point at the previous item after clearing selection.
-            if (panel.InVisualOrder().FirstOrDefault(item => item.IsVisible && item.IsEffectivelyEnabled) is { } first)
-                KeyboardNavigation.SetTabOnceActiveElement(this, first);
-        }
     }
 
     /// <inheritdoc/>
@@ -76,7 +74,7 @@ public sealed class NavigationMenu : SelectingItemsControl
     {
         ArgumentNullException.ThrowIfNull(container);
         ArgumentNullException.ThrowIfNull(eventArgs);
-        // Leave the press to the scroll viewer so a pan can take capture before release.
+        // Like a button, an item reacts to the release, so that a pan can still take the press to scroll the list
         bool invoke = eventArgs switch
         {
             PointerReleasedEventArgs e => e.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonReleased
@@ -91,6 +89,8 @@ public sealed class NavigationMenu : SelectingItemsControl
         return true;
     }
 
+    /// <summary> Selects the item of the container and raises <see cref="ItemInvoked"/> </summary>
+    /// <returns> Whether the item was invoked, which a disabled item is not </returns>
     internal bool InvokeItem(Control container)
     {
         int index = IndexFromContainer(container);
@@ -117,9 +117,29 @@ public sealed class NavigationMenu : SelectingItemsControl
             items = items.Reverse();
         if (e.Key is Key.Up or Key.Down)
             items = items.SkipWhile(item => item != e.Source).Skip(1);
-        items.FirstOrDefault(item => item.IsVisible && item.IsEffectivelyEnabled)?.Focus(NavigationMethod.Directional);
+        items.FirstOrDefault(CanFocus)?.Focus(NavigationMethod.Directional);
         e.Handled = true;
     }
+
+    // The menu is a single tab stop. Tab leaves it in one step and enters it at the selected item, otherwise at the
+    // first item. The entry is looked up when Tab is pressed, so it follows the selection and items that become disabled.
+    (bool handled, IInputElement? next) ICustomKeyboardNavigation.GetNext(
+        IInputElement element,
+        NavigationDirection direction
+    )
+    {
+        if (direction is not (NavigationDirection.Next or NavigationDirection.Previous))
+            return (false, null);
+        if (element is Visual visual && this.IsVisualAncestorOf(visual))
+            return (true, null);
+        NavigationMenuItem? entry =
+            ContainerFromIndex(SelectedIndex) is NavigationMenuItem selected && CanFocus(selected)
+                ? selected
+                : (ItemsPanelRoot as NavigationMenuPanel)?.InVisualOrder().FirstOrDefault(CanFocus);
+        return (entry is not null, entry);
+    }
+
+    private static bool CanFocus(NavigationMenuItem item) => item.IsVisible && item.IsEffectivelyEnabled;
 
     /// <inheritdoc/>
     protected override AutomationPeer OnCreateAutomationPeer() => new NavigationMenuAutomationPeer(this);
@@ -130,12 +150,12 @@ public sealed class NavigationMenu : SelectingItemsControl
     }
 }
 
-/// <summary> The item invoked by the user in a <see cref="NavigationMenu"/>. </summary>
+/// <summary> The item that the user invoked in a <see cref="NavigationMenu"/> </summary>
 public sealed class NavigationMenuItemInvokedEventArgs : RoutedEventArgs
 {
     internal NavigationMenuItemInvokedEventArgs(object? item)
         : base(NavigationMenu.ItemInvokedEvent) => Item = item;
 
-    /// <summary> Gets the data item or the directly declared <see cref="NavigationMenuItem"/>. </summary>
+    /// <summary> The data item, or the <see cref="NavigationMenuItem"/> itself when it is declared directly </summary>
     public object? Item { get; }
 }

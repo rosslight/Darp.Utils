@@ -6,36 +6,48 @@ using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
+using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using Shouldly;
 
 public sealed class NavigationMenuTests
 {
     [AvaloniaFact]
-    public void Tab_ShouldEnterAtFirstVisualItemOrSelectionAndLeaveInOneStep()
+    public void Tab_ShouldEnterAtTheSelectedOrFirstEnabledItem_AndLeaveInOneStep()
     {
         var before = new Button();
         var after = new Button();
         var footer = new NavigationMenuItem { IsFooter = true };
         var first = new NavigationMenuItem();
-        var menu = new NavigationMenu { Items = { footer, first } };
+        var second = new NavigationMenuItem();
+        var menu = new NavigationMenu { Items = { footer, first, second } };
         Window window = Show(new StackPanel { Children = { before, menu, after } });
+
         before.Focus();
         Press(window, Key.Tab, PhysicalKey.Tab);
-        first.IsFocused.ShouldBeTrue();
+        first.IsFocused.ShouldBeTrue("without a selection, Tab enters at the top");
+        Press(window, Key.Down, PhysicalKey.ArrowDown);
         Press(window, Key.Tab, PhysicalKey.Tab);
-        after.IsFocused.ShouldBeTrue();
-        menu.SelectedIndex = 0;
+        after.IsFocused.ShouldBeTrue("Tab leaves in one step");
+
+        menu.SelectedItem = footer;
+        Press(window, Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        footer.IsFocused.ShouldBeTrue("Shift+Tab enters at the selected item");
+        Press(window, Key.Up, PhysicalKey.ArrowUp);
+        Press(window, Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        before.IsFocused.ShouldBeTrue("Shift+Tab leaves in one step");
+        Press(window, Key.Tab, PhysicalKey.Tab);
+        footer.IsFocused.ShouldBeTrue("the item focused last does not move the entry away from the selection");
+
         before.Focus();
+        footer.IsEnabled = false;
+        first.IsEnabled = false;
         Press(window, Key.Tab, PhysicalKey.Tab);
-        footer.IsFocused.ShouldBeTrue();
-        menu.SelectedIndex = -1;
-        before.Focus();
-        Press(window, Key.Tab, PhysicalKey.Tab);
-        first.IsFocused.ShouldBeTrue();
+        second.IsFocused.ShouldBeTrue("disabled items are skipped, also when they are selected");
     }
 
     [AvaloniaFact]
@@ -51,10 +63,12 @@ public sealed class NavigationMenuTests
         var viewer = menu.GetVisualDescendants().OfType<ScrollViewer>().Single();
         Center(menu, footer).Y.ShouldBeGreaterThan(menu.Bounds.Height);
         menu.ContainerFromIndex(1).ShouldNotBeNull().Focus();
+
         Press(window, Key.End, PhysicalKey.End);
-        footer.IsFocused.ShouldBeTrue();
-        viewer.ScrollToEnd();
         window.UpdateLayout();
+
+        footer.IsFocused.ShouldBeTrue();
+        viewer.Offset.Y.ShouldBeGreaterThan(0);
         Center(menu, footer).Y.ShouldBeLessThan(menu.Bounds.Height);
     }
 
@@ -82,7 +96,7 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
-    public void CanceledModifiedAndSecondaryClicks_ShouldLeaveSelectionAlone()
+    public void OtherClicks_ShouldNeitherInvokeNorChangeTheSelection()
     {
         var item = new NavigationMenuItem();
         var menu = new NavigationMenu { Items = { new NavigationMenuItem(), item }, SelectedIndex = 0 };
@@ -90,21 +104,64 @@ public sealed class NavigationMenuTests
         int invoked = 0;
         menu.ItemInvoked += (_, _) => invoked++;
         Point point = Center(window, item);
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(new Point(20, 180), MouseButton.Left);
-        window.MouseDown(point, MouseButton.Right);
-        window.MouseUp(point, MouseButton.Right);
-        window.MouseDown(point, MouseButton.Middle);
-        window.MouseUp(point, MouseButton.Middle);
-        window.MouseDown(point, MouseButton.Left, RawInputModifiers.Shift);
-        window.MouseUp(point, MouseButton.Left, RawInputModifiers.Shift);
-        window.MouseDown(point, MouseButton.Left, RawInputModifiers.Control);
-        window.MouseUp(point, MouseButton.Left, RawInputModifiers.Control);
-        item.IsEnabled = false;
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(point, MouseButton.Left);
-        menu.SelectedIndex.ShouldBe(0);
-        invoked.ShouldBe(0);
+        (string Name, Action Click)[] clicks =
+        [
+            ("released outside", () => Click(window, point, MouseButton.Left, releaseAt: new Point(20, 180))),
+            ("right button", () => Click(window, point, MouseButton.Right)),
+            ("middle button", () => Click(window, point, MouseButton.Middle)),
+            ("Shift+click", () => Click(window, point, MouseButton.Left, RawInputModifiers.Shift)),
+            ("Ctrl+click", () => Click(window, point, MouseButton.Left, RawInputModifiers.Control)),
+            (
+                "disabled item",
+                () =>
+                {
+                    item.IsEnabled = false;
+                    Click(window, point, MouseButton.Left);
+                }
+            ),
+        ];
+
+        foreach ((string name, Action click) in clicks)
+        {
+            click();
+
+            menu.SelectedIndex.ShouldBe(0, name);
+            invoked.ShouldBe(0, name);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Touch_ShouldInvokeOnTap_ButNotWhenPanningTheList()
+    {
+        NavigationMenuItem[] items = Enumerable
+            .Range(0, 20)
+            .Select(i => new NavigationMenuItem { Content = $"Page {i}" })
+            .ToArray();
+        var menu = new NavigationMenu { Height = 200 };
+        foreach (NavigationMenuItem item in items)
+            menu.Items.Add(item);
+        Window window = Show(menu);
+        ScrollViewer viewer = menu.GetVisualDescendants().OfType<ScrollViewer>().Single();
+        var invoked = new List<object?>();
+        menu.ItemInvoked += (_, e) => invoked.Add(e.Item);
+
+        Point point = Center(window, items[2]);
+        var tap = window.TouchBegin(point);
+        window.TouchEnd(tap, point);
+
+        invoked.ShouldBe([items[2]]);
+        menu.SelectedItem.ShouldBeSameAs(items[2]);
+
+        Point start = Center(window, items[3]);
+        var pan = window.TouchBegin(start);
+        for (int distance = 5; distance <= 60; distance += 5)
+            window.TouchMove(pan, start - new Point(0, distance));
+        window.TouchEnd(pan, start - new Point(0, 60));
+        window.UpdateLayout();
+
+        viewer.Offset.Y.ShouldBeGreaterThan(0);
+        invoked.ShouldBe([items[2]]);
+        menu.SelectedItem.ShouldBeSameAs(items[2]);
     }
 
     [AvaloniaFact]
@@ -175,29 +232,75 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
-    public void Compact_ShouldHideLabelsAndUseTextTipsWithoutMovingIcons()
+    public void Compact_ShouldHideLabelsWithoutMovingIcons()
     {
         var icon = new Border { Width = 24, Height = 24 };
         var item = new NavigationMenuItem { Content = "Home", Icon = icon };
-        var other = new NavigationMenuItem { Content = new TextBlock { Text = "Settings" } };
-        var menu = new NavigationMenu { Width = 48, Items = { item, other } };
+        var menu = new NavigationMenu { Width = 48, Items = { item } };
         Window window = Show(menu);
-        var label = item.GetVisualDescendants()
+        ContentPresenter label = item.GetVisualDescendants()
             .OfType<ContentPresenter>()
             .Single(p => p.Name == "PART_ContentPresenter");
         label.IsVisible.ShouldBeTrue();
-        ToolTip.GetTip(item).ShouldBeNull();
         Center(menu, icon).X.ShouldBe(24);
+
         menu.IsCompact = true;
         window.UpdateLayout();
+
         label.IsVisible.ShouldBeFalse();
         Center(menu, icon).X.ShouldBe(24);
-        ToolTip.GetTip(item).ShouldBe("Home");
-        ToolTip.GetTip(other).ShouldBe("Settings");
+
         menu.IsCompact = false;
         window.UpdateLayout();
+
         label.IsVisible.ShouldBeTrue();
-        ToolTip.GetTip(other).ShouldBeNull();
+    }
+
+    [AvaloniaFact]
+    public void CompactMenu_ShouldShowTheCurrentLabelTextAsTooltip()
+    {
+        var text = new NavigationMenuItem { Content = "Home" };
+        var label = new TextBlock();
+        var laterText = new NavigationMenuItem { Content = label };
+        var noText = new NavigationMenuItem { Content = new Border() };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { text, laterText, noText },
+        };
+        Window window = Show(menu);
+        label.Text = "Settings";
+
+        OpenToolTip(window, text).ShouldBe("Home");
+        OpenToolTip(window, laterText).ShouldBe("Settings");
+        OpenToolTip(window, noText).ShouldBeNull("content without text has no tooltip");
+
+        menu.IsCompact = false;
+        window.UpdateLayout();
+
+        OpenToolTip(window, text).ShouldBeNull("the expanded menu shows the label itself");
+    }
+
+    [AvaloniaFact]
+    public void Automation_ShouldNameItemsAfterTheirLabel()
+    {
+        var explicitName = new NavigationMenuItem { Content = "Home", [AutomationProperties.NameProperty] = "Start" };
+        var text = new NavigationMenuItem { Content = "Home" };
+        var textBlock = new NavigationMenuItem { Content = new TextBlock { Text = "Settings" } };
+        var menu = new NavigationMenu { Items = { explicitName, text, textBlock } };
+        var dataMenu = new NavigationMenu
+        {
+            ItemsSource = new[] { new Page("Dialogs") },
+            ItemTemplate = new FuncDataTemplate<Page>((page, _) => new TextBlock { Text = page.Title }),
+        };
+        Show(new StackPanel { Children = { menu, dataMenu } });
+        var templated = dataMenu.ContainerFromIndex(0).ShouldBeOfType<NavigationMenuItem>();
+
+        NameOf(explicitName).ShouldBe("Start");
+        NameOf(text).ShouldBe("Home");
+        NameOf(textBlock).ShouldBe("Settings");
+        NameOf(templated).ShouldBe("Dialogs");
     }
 
     [AvaloniaFact]
@@ -225,11 +328,44 @@ public sealed class NavigationMenuTests
     private static Point Center(Visual relativeTo, Visual item) =>
         item.TranslatePoint(new Rect(item.Bounds.Size).Center, relativeTo).ShouldNotBeNull();
 
-    private static void Press(Window window, Key key, PhysicalKey physical)
+    private static void Press(
+        Window window,
+        Key key,
+        PhysicalKey physical,
+        RawInputModifiers modifiers = RawInputModifiers.None
+    )
     {
-        window.KeyPress(key, RawInputModifiers.None, physical, null);
-        window.KeyRelease(key, RawInputModifiers.None, physical, null);
+        window.KeyPress(key, modifiers, physical, null);
+        window.KeyRelease(key, modifiers, physical, null);
     }
+
+    private static void Click(
+        Window window,
+        Point point,
+        MouseButton button,
+        RawInputModifiers modifiers = RawInputModifiers.None,
+        Point? releaseAt = null
+    )
+    {
+        window.MouseDown(point, button, modifiers);
+        window.MouseUp(releaseAt ?? point, button, modifiers);
+    }
+
+    /// <summary> Hovers the item and returns the text of the tooltip that opens, or null when none opens </summary>
+    private static object? OpenToolTip(Window window, NavigationMenuItem item)
+    {
+        ToolTip.SetShowDelay(item, 0);
+        window.MouseMove(Center(window, item));
+        Dispatcher.UIThread.RunJobs();
+        object? tip = ToolTip.GetIsOpen(item) ? ToolTip.GetTip(item) : null;
+        window.MouseMove(new Point(window.Bounds.Width - 1, window.Bounds.Height - 1));
+        Dispatcher.UIThread.RunJobs();
+        return tip;
+    }
+
+    private static string? NameOf(Control item) => ControlAutomationPeer.CreatePeerForElement(item).GetName();
+
+    private sealed record Page(string Title);
 
     private static Window Show(Control control)
     {

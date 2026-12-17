@@ -10,7 +10,9 @@
 
     <ControlTheme x:Key="{x:Type controls:NavigationMenu}" TargetType="controls:NavigationMenu">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+        <!-- The menu makes itself a single tab stop, see NavigationMenu. Once would skip the menu after the item it
+             remembers got disabled -->
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
                 <controls:NavigationMenuPanel />
@@ -63,6 +65,10 @@
         </Style>
         <Style Selector="^:disabled">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+        </Style>
+        <!-- A compact menu shows only the icons -->
+        <Style Selector="^:compact /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="IsVisible" Value="False" />
         </Style>
     </ControlTheme>
 </ResourceDictionary>
