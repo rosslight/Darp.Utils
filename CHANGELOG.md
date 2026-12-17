@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.2](https://github.com/rosslight/Darp.Utils/compare/v2.5.1...v2.5.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* let Avalonia dialog content handle its own scrolling ([#86](https://github.com/rosslight/Darp.Utils/issues/86)) ([e4e3d40](https://github.com/rosslight/Darp.Utils/commit/e4e3d402ded528cc7c4b67813e361c164b2c5ce7))
+
 ## [2.5.1](https://github.com/rosslight/Darp.Utils/compare/v2.5.0...v2.5.1) (2026-12-17)
 
 
