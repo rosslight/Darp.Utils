@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.1](https://github.com/rosslight/Darp.Utils/compare/v2.5.0...v2.5.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* keep ScrollToLatestButton paused after BringIntoView ([#84](https://github.com/rosslight/Darp.Utils/issues/84)) ([f6b0d4c](https://github.com/rosslight/Darp.Utils/commit/f6b0d4cfa6782123b5a52b20ce0cf3ffac0e21a9))
+
 ## [2.5.0](https://github.com/rosslight/Darp.Utils/compare/v2.4.0...v2.5.0) (2026-12-17)
 
 
