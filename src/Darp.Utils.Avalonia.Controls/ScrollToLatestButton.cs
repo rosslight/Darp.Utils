@@ -4,9 +4,11 @@ using System.Collections.Specialized;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Controls.Templates;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Layout;
 using global::Avalonia.VisualTree;
 
 /// <summary>
@@ -19,12 +21,16 @@ using global::Avalonia.VisualTree;
 /// AutomationProperties.Name for screen readers or supply a visible label via <see cref="ContentControl.Content"/>.
 /// While attached, the button disables the target's default scrolling to the selected item
 /// so a rolling list can keep its selection while following new entries.
+/// Bringing a row into view or setting the viewer's offset preserves a pause.
+/// Set <see cref="IsFollowing"/> to true to resume programmatically.
 /// </remarks>
 public sealed class ScrollToLatestButton : Button
 {
     private const double BottomTolerance = 1;
     private int _appendedCount;
     private int _newItemCount;
+    private RoutedEventArgs? _inputFromContent;
+    private ScrollBar? _verticalScrollBar;
     private IDisposable? _selectionScrollOverride;
 
     /// <summary> Defines the <see cref="Target"/> property. </summary>
@@ -151,9 +157,11 @@ public sealed class ScrollToLatestButton : Button
         target.LayoutUpdated += OnLayoutUpdated;
         target.PropertyChanged += OnTargetPropertyChanged;
         target.AddHandler(PointerPressedEvent, OnTargetPressed, RoutingStrategies.Tunnel);
-        target.AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
+        target.AddHandler(PointerWheelChangedEvent, OnScrollInput, RoutingStrategies.Bubble, handledEventsToo: true);
+        target.AddHandler(ScrollGestureEvent, OnScrollInput, handledEventsToo: true);
         target.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         target.AddHandler(ScrollViewer.ScrollChangedEvent, OnScrollChanged);
+        ChangeViewer(null, target.Scroll as ScrollViewer);
         if (IsFollowing && target.Scroll is ScrollViewer viewer)
             ScrollToLatest(viewer);
     }
@@ -167,9 +175,11 @@ public sealed class ScrollToLatestButton : Button
         target.LayoutUpdated -= OnLayoutUpdated;
         target.PropertyChanged -= OnTargetPropertyChanged;
         target.RemoveHandler(PointerPressedEvent, OnTargetPressed);
-        target.RemoveHandler(PointerWheelChangedEvent, OnWheel);
+        target.RemoveHandler(PointerWheelChangedEvent, OnScrollInput);
+        target.RemoveHandler(ScrollGestureEvent, OnScrollInput);
         target.RemoveHandler(KeyDownEvent, OnKeyDown);
         target.RemoveHandler(ScrollViewer.ScrollChangedEvent, OnScrollChanged);
+        ChangeViewer(target.Scroll as ScrollViewer, null);
         _selectionScrollOverride?.Dispose();
         _selectionScrollOverride = null;
     }
@@ -188,17 +198,32 @@ public sealed class ScrollToLatestButton : Button
             SetCurrentValue(IsFollowingProperty, false);
     }
 
-    private void OnWheel(object? sender, PointerWheelEventArgs e)
+    private void OnScrollFromContent(object? sender, RoutedEventArgs e)
     {
-        if (Target?.Scroll is not ScrollViewer viewer)
+        // Only unhandled input reaches this handler. A nested viewer at its limit
+        // passes the same event to the outer presenter without changing its source.
+        _inputFromContent = e;
+    }
+
+    private void OnScrollInput(object? sender, RoutedEventArgs e)
+    {
+        bool fromContent = _inputFromContent == e;
+        _inputFromContent = null;
+        // Gestures raised directly on the presenter bypass the content handler.
+        if (Target?.Scroll is not ScrollViewer viewer || (!fromContent && e.Source != viewer.Presenter))
             return;
 
-        // A simultaneous append can change the extent in the same frame as the scroll.
-        if (e.Delta.Y > 0 && viewer.Offset.Y > 0)
-            SetCurrentValue(IsFollowingProperty, false);
-        // A wheel gesture at the bottom may not change the offset, especially for short lists.
-        else if (e.Delta.Y < 0 && IsAtBottom(viewer))
+        // The presenter has applied the input by the time it bubbles to the list.
+        double delta = e switch
+        {
+            PointerWheelEventArgs wheel when wheel.KeyModifiers != KeyModifiers.Shift => -wheel.Delta.Y,
+            ScrollGestureEventArgs gesture => gesture.Delta.Y,
+            _ => 0,
+        };
+        if (delta > 0 && IsAtBottom(viewer))
             SetCurrentValue(IsFollowingProperty, true);
+        else if (delta < 0 && !IsAtBottom(viewer))
+            SetCurrentValue(IsFollowingProperty, false);
     }
 
     private void OnTargetPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -206,6 +231,62 @@ public sealed class ScrollToLatestButton : Button
         // ItemsView reports a source replacement as Remove followed by Add, not Reset.
         if (e.Property == ItemsControl.ItemsSourceProperty)
             ClearNewItems();
+        else if (e.Property == ListBox.ScrollProperty)
+            ChangeViewer(e.OldValue as ScrollViewer, e.NewValue as ScrollViewer);
+    }
+
+    private void ChangeViewer(ScrollViewer? previous, ScrollViewer? current)
+    {
+        if (previous is not null)
+        {
+            previous.TemplateApplied -= OnViewerTemplateApplied;
+            previous.PropertyChanged -= OnViewerPropertyChanged;
+        }
+        if (current is not null)
+        {
+            current.TemplateApplied += OnViewerTemplateApplied;
+            current.PropertyChanged += OnViewerPropertyChanged;
+        }
+
+        ChangeScrollContent(previous?.Content as Control, current?.Content as Control);
+        UpdateVerticalScrollBar(current);
+    }
+
+    private void OnViewerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == ContentProperty)
+            ChangeScrollContent(e.OldValue as Control, e.NewValue as Control);
+    }
+
+    private void ChangeScrollContent(Control? previous, Control? current)
+    {
+        _inputFromContent = null;
+        previous?.RemoveHandler(PointerWheelChangedEvent, OnScrollFromContent);
+        previous?.RemoveHandler(ScrollGestureEvent, OnScrollFromContent);
+        current?.AddHandler(PointerWheelChangedEvent, OnScrollFromContent, RoutingStrategies.Bubble);
+        current?.AddHandler(ScrollGestureEvent, OnScrollFromContent);
+    }
+
+    // ScrollBar.Scroll isn't routed, so follow the vertical bar across template changes.
+    private void OnViewerTemplateApplied(object? sender, TemplateAppliedEventArgs e) =>
+        UpdateVerticalScrollBar((ScrollViewer?)sender);
+
+    private void UpdateVerticalScrollBar(ScrollViewer? viewer)
+    {
+        if (_verticalScrollBar is not null)
+            _verticalScrollBar.Scroll -= OnVerticalScroll;
+        _verticalScrollBar = viewer
+            ?.GetTemplateDescendants()
+            .OfType<ScrollBar>()
+            .FirstOrDefault(bar => bar.Orientation == Orientation.Vertical);
+        if (_verticalScrollBar is not null)
+            _verticalScrollBar.Scroll += OnVerticalScroll;
+    }
+
+    private void OnVerticalScroll(object? sender, ScrollEventArgs e)
+    {
+        if (Target?.Scroll is ScrollViewer viewer && IsAtBottom(viewer))
+            SetCurrentValue(IsFollowingProperty, true);
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -281,12 +362,10 @@ public sealed class ScrollToLatestButton : Button
         if (e.Source is not ScrollViewer viewer || viewer != Target?.Scroll)
             return;
 
-        // An upward scroll can coincide with an append. A downward move during growth
-        // may just be our own jump to the previous bottom.
+        // An upward scroll can coincide with an append. Revealing the selection can
+        // take us to the bottom, so only the input handlers resume following.
         if (e.ViewportDelta.Y == 0 && e.ExtentDelta.Y >= 0 && e.OffsetDelta.Y < 0)
             SetCurrentValue(IsFollowingProperty, false);
-        else if (e.ViewportDelta.Y == 0 && e.ExtentDelta.Y == 0 && e.OffsetDelta.Y > 0 && IsAtBottom(viewer))
-            SetCurrentValue(IsFollowingProperty, true);
 
         if (IsFollowing && !IsAtBottom(viewer))
             ScrollToLatest(viewer);
