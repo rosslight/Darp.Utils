@@ -25,6 +25,7 @@ public sealed class ScrollToLatestButton : Button
     private const double BottomTolerance = 1;
     private int _appendedCount;
     private int _newItemCount;
+    private bool _broughtIntoViewAtBottom;
     private IDisposable? _selectionScrollOverride;
 
     /// <summary> Defines the <see cref="Target"/> property. </summary>
@@ -153,6 +154,7 @@ public sealed class ScrollToLatestButton : Button
         target.AddHandler(PointerPressedEvent, OnTargetPressed, RoutingStrategies.Tunnel);
         target.AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
         target.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        target.AddHandler(RequestBringIntoViewEvent, OnBringIntoView, handledEventsToo: true);
         target.AddHandler(ScrollViewer.ScrollChangedEvent, OnScrollChanged);
         if (IsFollowing && target.Scroll is ScrollViewer viewer)
             ScrollToLatest(viewer);
@@ -169,7 +171,9 @@ public sealed class ScrollToLatestButton : Button
         target.RemoveHandler(PointerPressedEvent, OnTargetPressed);
         target.RemoveHandler(PointerWheelChangedEvent, OnWheel);
         target.RemoveHandler(KeyDownEvent, OnKeyDown);
+        target.RemoveHandler(RequestBringIntoViewEvent, OnBringIntoView);
         target.RemoveHandler(ScrollViewer.ScrollChangedEvent, OnScrollChanged);
+        _broughtIntoViewAtBottom = false;
         _selectionScrollOverride?.Dispose();
         _selectionScrollOverride = null;
     }
@@ -276,6 +280,14 @@ public sealed class ScrollToLatestButton : Button
     private static bool IsAtBottom(ScrollViewer viewer) =>
         viewer.Offset.Y >= viewer.ScrollBarMaximum.Y - BottomTolerance;
 
+    private void OnBringIntoView(object? sender, RequestBringIntoViewEventArgs e)
+    {
+        // The presenter has already moved the offset, but ScrollChanged arrives during layout.
+        // An unhandled request (e.g. focusing an already visible row) didn't scroll the viewer.
+        if (e.Handled && !IsFollowing && Target?.Scroll is ScrollViewer viewer && IsAtBottom(viewer))
+            _broughtIntoViewAtBottom = true;
+    }
+
     private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
         if (e.Source is not ScrollViewer viewer || viewer != Target?.Scroll)
@@ -285,9 +297,16 @@ public sealed class ScrollToLatestButton : Button
         // may just be our own jump to the previous bottom.
         if (e.ViewportDelta.Y == 0 && e.ExtentDelta.Y >= 0 && e.OffsetDelta.Y < 0)
             SetCurrentValue(IsFollowingProperty, false);
-        else if (e.ViewportDelta.Y == 0 && e.ExtentDelta.Y == 0 && e.OffsetDelta.Y > 0 && IsAtBottom(viewer))
+        else if (
+            !_broughtIntoViewAtBottom
+            && e.ViewportDelta.Y == 0
+            && e.ExtentDelta.Y == 0
+            && e.OffsetDelta.Y > 0
+            && IsAtBottom(viewer)
+        )
             SetCurrentValue(IsFollowingProperty, true);
 
+        _broughtIntoViewAtBottom = false;
         if (IsFollowing && !IsAtBottom(viewer))
             ScrollToLatest(viewer);
     }
