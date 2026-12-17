@@ -16,66 +16,27 @@ using global::Avalonia.VisualTree;
 /// <see cref="SettingsCard"/> items are shown as rows separated by dividers.
 /// </summary>
 /// <remarks> Requires <see cref="ControlStyles"/> to be added to the application styles. </remarks>
-public sealed class SettingsExpander : ItemsControl
+public sealed partial class SettingsExpander : ItemsControl
 {
-    /// <summary> Defines the <see cref="Header"/> property. </summary>
-    public static readonly StyledProperty<object?> HeaderProperty =
-        SettingsCard.HeaderProperty.AddOwner<SettingsExpander>();
-
-    /// <summary> Defines the <see cref="HeaderIcon"/> property. </summary>
-    public static readonly StyledProperty<object?> HeaderIconProperty =
-        SettingsCard.HeaderIconProperty.AddOwner<SettingsExpander>();
-
-    /// <summary> Defines the <see cref="Description"/> property. </summary>
-    public static readonly StyledProperty<object?> DescriptionProperty =
-        SettingsCard.DescriptionProperty.AddOwner<SettingsExpander>();
-
-    /// <summary> Defines the <see cref="ActionButton"/> property. </summary>
-    public static readonly StyledProperty<object?> ActionButtonProperty = AvaloniaProperty.Register<
-        SettingsExpander,
-        object?
-    >(nameof(ActionButton));
-
-    /// <summary> Defines the <see cref="IsExpanded"/> property. </summary>
-    public static readonly StyledProperty<bool> IsExpandedProperty =
-        Expander.IsExpandedProperty.AddOwner<SettingsExpander>(
-            new StyledPropertyMetadata<bool>(defaultBindingMode: BindingMode.TwoWay)
-        );
-
     /// <inheritdoc cref="SettingsCard.Header"/>
-    public object? Header
-    {
-        get => GetValue(HeaderProperty);
-        set => SetValue(HeaderProperty, value);
-    }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(SettingsCard))]
+    public partial object? Header { get; set; }
 
     /// <inheritdoc cref="SettingsCard.HeaderIcon"/>
-    public object? HeaderIcon
-    {
-        get => GetValue(HeaderIconProperty);
-        set => SetValue(HeaderIconProperty, value);
-    }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(SettingsCard))]
+    public partial object? HeaderIcon { get; set; }
 
     /// <inheritdoc cref="SettingsCard.Description"/>
-    public object? Description
-    {
-        get => GetValue(DescriptionProperty);
-        set => SetValue(DescriptionProperty, value);
-    }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(SettingsCard))]
+    public partial object? Description { get; set; }
 
     /// <summary> The action shown in the header, e.g. a button or toggle </summary>
-    public object? ActionButton
-    {
-        get => GetValue(ActionButtonProperty);
-        set => SetValue(ActionButtonProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object? ActionButton { get; set; }
 
     /// <summary> Whether the items are shown </summary>
-    public bool IsExpanded
-    {
-        get => GetValue(IsExpandedProperty);
-        set => SetValue(IsExpandedProperty, value);
-    }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(Expander), DefaultBindingMode = BindingMode.TwoWay)]
+    public partial bool IsExpanded { get; set; }
 
     /// <inheritdoc />
     protected override AutomationPeer OnCreateAutomationPeer() => new SettingsExpanderAutomationPeer(this);

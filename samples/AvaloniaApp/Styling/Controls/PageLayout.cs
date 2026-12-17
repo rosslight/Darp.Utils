@@ -7,25 +7,11 @@ using Avalonia.Controls;
 /// The frame all pages share: a vertical scroller around a centered column with a title, an optional description
 /// and the page content.
 /// </summary>
-public sealed class PageLayout : ContentControl
+public sealed partial class PageLayout : ContentControl
 {
-    public static readonly StyledProperty<string?> TitleProperty = AvaloniaProperty.Register<PageLayout, string?>(
-        nameof(Title)
-    );
+    [GeneratedStyledProperty]
+    public partial string? Title { get; set; }
 
-    public static readonly StyledProperty<string?> DescriptionProperty = AvaloniaProperty.Register<PageLayout, string?>(
-        nameof(Description)
-    );
-
-    public string? Title
-    {
-        get => GetValue(TitleProperty);
-        set => SetValue(TitleProperty, value);
-    }
-
-    public string? Description
-    {
-        get => GetValue(DescriptionProperty);
-        set => SetValue(DescriptionProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial string? Description { get; set; }
 }

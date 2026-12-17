@@ -20,7 +20,7 @@ using global::Avalonia.Layout;
 /// Requires <see cref="ControlStyles"/> to be added to the application styles.
 /// </remarks>
 [PseudoClasses(NarrowPseudoClass, VeryNarrowPseudoClass, ContentOnlyPseudoClass)]
-public sealed class SettingsCard : Button
+public sealed partial class SettingsCard : Button
 {
     private const string NarrowPseudoClass = ":narrow";
     private const string VeryNarrowPseudoClass = ":very-narrow";
@@ -31,52 +31,6 @@ public sealed class SettingsCard : Button
 
     /// <summary> Below this width the card is <c>:very-narrow</c> and hides the header icon as well </summary>
     public const double VeryNarrowThreshold = 286;
-
-    /// <summary> Defines the <see cref="Header"/> property. </summary>
-    public static readonly StyledProperty<object?> HeaderProperty = AvaloniaProperty.Register<SettingsCard, object?>(
-        nameof(Header)
-    );
-
-    /// <summary> Defines the <see cref="HeaderIcon"/> property. </summary>
-    public static readonly StyledProperty<object?> HeaderIconProperty = AvaloniaProperty.Register<
-        SettingsCard,
-        object?
-    >(nameof(HeaderIcon));
-
-    /// <summary> Defines the <see cref="Description"/> property. </summary>
-    public static readonly StyledProperty<object?> DescriptionProperty = AvaloniaProperty.Register<
-        SettingsCard,
-        object?
-    >(nameof(Description));
-
-    /// <summary> Defines the <see cref="ActionIcon"/> property. </summary>
-    public static readonly StyledProperty<object?> ActionIconProperty = AvaloniaProperty.Register<
-        SettingsCard,
-        object?
-    >(nameof(ActionIcon));
-
-    /// <summary> Defines the <see cref="ActionIconToolTip"/> property. </summary>
-    public static readonly StyledProperty<string?> ActionIconToolTipProperty = AvaloniaProperty.Register<
-        SettingsCard,
-        string?
-    >(nameof(ActionIconToolTip));
-
-    /// <summary> Defines the <see cref="IsActionIconVisible"/> property. </summary>
-    public static readonly StyledProperty<bool> IsActionIconVisibleProperty = AvaloniaProperty.Register<
-        SettingsCard,
-        bool
-    >(nameof(IsActionIconVisible), defaultValue: true);
-
-    /// <summary> Defines the <see cref="IsClickEnabled"/> property. </summary>
-    public static readonly StyledProperty<bool> IsClickEnabledProperty = AvaloniaProperty.Register<SettingsCard, bool>(
-        nameof(IsClickEnabled)
-    );
-
-    /// <summary> Defines the <see cref="ContentOrientation"/> property. </summary>
-    public static readonly StyledProperty<Orientation> ContentOrientationProperty = AvaloniaProperty.Register<
-        SettingsCard,
-        Orientation
-    >(nameof(ContentOrientation));
 
     static SettingsCard()
     {
@@ -111,64 +65,40 @@ public sealed class SettingsCard : Button
     }
 
     /// <summary> The title of the setting </summary>
-    public object? Header
-    {
-        get => GetValue(HeaderProperty);
-        set => SetValue(HeaderProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object? Header { get; set; }
 
     /// <summary> The icon shown left of the header </summary>
-    public object? HeaderIcon
-    {
-        get => GetValue(HeaderIconProperty);
-        set => SetValue(HeaderIconProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object? HeaderIcon { get; set; }
 
     /// <summary> The description shown below the header </summary>
-    public object? Description
-    {
-        get => GetValue(DescriptionProperty);
-        set => SetValue(DescriptionProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object? Description { get; set; }
 
     /// <summary> The icon shown on the far right of a clickable card. Defaults to a chevron. </summary>
-    public object? ActionIcon
-    {
-        get => GetValue(ActionIconProperty);
-        set => SetValue(ActionIconProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object? ActionIcon { get; set; }
 
     /// <summary> The tooltip of the <see cref="ActionIcon"/> </summary>
-    public string? ActionIconToolTip
-    {
-        get => GetValue(ActionIconToolTipProperty);
-        set => SetValue(ActionIconToolTipProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial string? ActionIconToolTip { get; set; }
 
     /// <summary> Whether the <see cref="ActionIcon"/> is shown when <see cref="IsClickEnabled"/> is set </summary>
-    public bool IsActionIconVisible
-    {
-        get => GetValue(IsActionIconVisibleProperty);
-        set => SetValue(IsActionIconVisibleProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool IsActionIconVisible { get; set; }
 
     /// <summary> Whether the whole card can be clicked and focused like a button </summary>
-    public bool IsClickEnabled
-    {
-        get => GetValue(IsClickEnabledProperty);
-        set => SetValue(IsClickEnabledProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool IsClickEnabled { get; set; }
 
     /// <summary>
     /// <see cref="Orientation.Horizontal"/> shows the content right of the header. Below a card width of
     /// <see cref="NarrowThreshold"/> it moves below the header, below <see cref="VeryNarrowThreshold"/> the header icon is hidden as well.
     /// <see cref="Orientation.Vertical"/> always shows the content below the header.
     /// </summary>
-    public Orientation ContentOrientation
-    {
-        get => GetValue(ContentOrientationProperty);
-        set => SetValue(ContentOrientationProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial Orientation ContentOrientation { get; set; }
 
     /// <inheritdoc />
     protected override void OnSizeChanged(SizeChangedEventArgs e)
