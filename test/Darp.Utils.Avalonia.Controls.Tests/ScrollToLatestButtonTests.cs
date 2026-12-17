@@ -204,6 +204,26 @@ public sealed class ScrollToLatestButtonTests
         feed.Button.IsFollowing.ShouldBeTrue();
     }
 
+    [AvaloniaFact]
+    public void WheelHandledByRow_AtBottom_ShouldStayPaused()
+    {
+        var feed = new Feed();
+        feed.Click(new Point(90, 110));
+        var row = feed.Table.ContainerFromIndex(feed.Table.SelectedIndex).ShouldNotBeNull();
+        bool received = false;
+        row.PointerWheelChanged += (_, e) =>
+        {
+            received = true;
+            e.Handled = true;
+        };
+
+        feed.Wheel(-1);
+
+        received.ShouldBeTrue();
+        feed.Scroll.Offset.Y.ShouldBe(feed.Scroll.ScrollBarMaximum.Y);
+        feed.Button.IsFollowing.ShouldBeFalse();
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
@@ -218,9 +238,8 @@ public sealed class ScrollToLatestButtonTests
                 feed.Window.MouseWheel(point, new Vector(0, -1));
             }
             else
-                feed.Child.RaiseEvent(
-                    new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 50))
-                );
+                feed.Inner.Presenter.ShouldNotBeNull()
+                    .RaiseEvent(new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 50)));
             feed.Window.UpdateLayout();
         }
 
@@ -268,8 +287,8 @@ public sealed class ScrollToLatestButtonTests
         feed.Append(3);
         feed.Button.IsFollowing.ShouldBeFalse();
 
-        var row = feed.Table.ContainerFromIndex(feed.Table.SelectedIndex).ShouldNotBeNull();
-        row.RaiseEvent(new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 200)));
+        feed.Scroll.Presenter.ShouldNotBeNull()
+            .RaiseEvent(new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 200)));
         feed.Window.UpdateLayout();
 
         feed.Button.IsFollowing.ShouldBeTrue();

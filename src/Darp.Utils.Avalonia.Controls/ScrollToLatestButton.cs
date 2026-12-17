@@ -209,11 +209,8 @@ public sealed class ScrollToLatestButton : Button
     {
         bool fromContent = _inputFromContent == e;
         _inputFromContent = null;
-        if (
-            Target?.Scroll is not ScrollViewer viewer
-            || e.Source is not Visual source
-            || (!fromContent && source.FindAncestorOfType<ScrollViewer>(includeSelf: true) != viewer)
-        )
+        // Gestures raised directly on the presenter bypass the content handler.
+        if (Target?.Scroll is not ScrollViewer viewer || (!fromContent && e.Source != viewer.Presenter))
             return;
 
         // The presenter has applied the input by the time it bubbles to the list.
