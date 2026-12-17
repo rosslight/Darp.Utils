@@ -210,6 +210,76 @@ public sealed class ContentDialogTests
     }
 
     [AvaloniaFact]
+    public void Tab_WhenFocusedButtonIsDisabled_ShouldReachRemainingButton()
+    {
+        Window window = CreateWindow(new Button());
+        ContentDialog dialog = CreateDialog("Primary", closeText: "Close");
+        _ = Show(dialog, window);
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        dialog.PrimaryButton.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        Press(window, Key.Tab, PhysicalKey.Tab);
+
+        dialog.CloseButton.IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void Tab_WhenFocusedContentIsReplaced_ShouldReachNewContent()
+    {
+        Window window = CreateWindow(new Button());
+        var input = new TextBox();
+        ContentDialog dialog = CreateDialog("Primary");
+        dialog.DialogContent = input;
+        _ = Show(dialog, window);
+        input.IsFocused.ShouldBeTrue();
+
+        var replacement = new TextBox();
+        dialog.DialogContent = replacement;
+        Dispatcher.UIThread.RunJobs();
+        Press(window, Key.Tab, PhysicalKey.Tab);
+
+        replacement.IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public async Task Escape_WhenOnlyButtonIsDisabled_ShouldCloseDialogAndRestoreFocus()
+    {
+        var previous = new Button();
+        Window window = CreateWindow(previous);
+        previous.Focus();
+        ContentDialog dialog = CreateDialog("Primary");
+        Task<ContentDialogResult> task = Show(dialog, window);
+
+        dialog.PrimaryButton.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        Press(window, Key.Escape, PhysicalKey.Escape);
+
+        task.IsCompleted.ShouldBeTrue();
+        (await task).ShouldBe(ContentDialogResult.None);
+        previous.IsFocused.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_WhenAnotherWindowIsActivated_ShouldLeaveFocusInThatWindow()
+    {
+        Window window = CreateWindow();
+        ContentDialog dialog = CreateDialog("Primary");
+        _ = Show(dialog, window);
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        Window other = CreateWindow(new Button());
+        other.Activate();
+        Dispatcher.UIThread.RunJobs();
+        other.IsActive.ShouldBeTrue();
+        dialog.IsKeyboardFocusWithin.ShouldBeFalse();
+        other.Close();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
     public void Tab_WithoutFocusableContentOrButtons_ShouldStayOnDialog()
     {
         Window window = CreateWindow(new Button());

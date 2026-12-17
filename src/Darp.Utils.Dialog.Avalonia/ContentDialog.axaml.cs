@@ -122,6 +122,27 @@ internal sealed partial class ContentDialog : UserControl
             GetInitialFocus().Focus();
     }
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != IsKeyboardFocusWithinProperty || IsKeyboardFocusWithin)
+            return;
+
+        // A detached child can no longer bubble LostFocus to the dialog. Avalonia still reports
+        // the old focus here, so only recover if that control can no longer hold focus.
+        if (_topLevel?.FocusManager?.GetFocusedElement() is InputElement previous && !CanFocus(previous))
+            Dispatcher.Post(RestoreFocusIfMissing);
+    }
+
+    private void RestoreFocusIfMissing()
+    {
+        // Let Avalonia finish moving focus before deciding whether the dialog needs to take it.
+        if (_topLevel is null or Window { IsActive: false })
+            return;
+        if (_topLevel.FocusManager?.GetFocusedElement() is null)
+            Focus();
+    }
+
     // The overlay layer places its children like a canvas. The dialog covers all of it
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -185,12 +206,13 @@ internal sealed partial class ContentDialog : UserControl
             ButtonClick?.Invoke(button);
     }
 
+    private static bool CanFocus(InputElement? element) =>
+        element is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true }
+        && element.IsAttachedToVisualTree();
+
     // The content first, then the default button, then the other buttons, then the dialog itself to receive keys
     private InputElement GetInitialFocus()
     {
-        static bool CanFocus(InputElement? element) =>
-            element is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true };
-
         return ContentHost.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(CanFocus)
             ?? new[] { GetButton(DefaultButton), PrimaryButton, SecondaryButton, CloseButton }.FirstOrDefault(CanFocus)
             ?? (InputElement)this;
