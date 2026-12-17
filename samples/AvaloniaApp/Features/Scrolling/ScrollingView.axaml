@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.Features.Scrolling"
+             xmlns:controls="clr-namespace:AvaloniaApp.Styling.Controls"
+             xmlns:darp="https://github.com/rosslight/Darp.Utils"
+             x:Class="AvaloniaApp.Features.Scrolling.ScrollingView"
+             x:DataType="vm:ScrollingViewModel">
+    <controls:PageLayout Title="{Binding I18N.Scrolling_Title}" Description="{Binding I18N.Scrolling_Description}">
+        <StackPanel Spacing="12">
+            <WrapPanel ItemSpacing="12" LineSpacing="8">
+                <ToggleSwitch Name="Live" IsChecked="True"
+                              OnContent="{Binding I18N.Scrolling_Live}" OffContent="{Binding I18N.Scrolling_Stopped}" />
+                <Button Content="{Binding I18N.Scrolling_Add}" Command="{Binding AddEntryCommand}" />
+                <Button Content="{Binding I18N.Scrolling_Batch}" Command="{Binding AddBatchCommand}" />
+                <Button Content="{Binding I18N.Scrolling_Clear}" Command="{Binding ClearCommand}" />
+            </WrapPanel>
+            <CheckBox Content="{Binding I18N.Scrolling_Follow}" IsChecked="{Binding #Latest.IsFollowing, Mode=TwoWay}" />
+            <Grid Height="390">
+                <TableView Name="Log" ItemsSource="{Binding Entries}">
+                    <TableView.Columns>
+                        <TableViewColumn Width="84" Header="#" Binding="{Binding Number}" />
+                        <TableViewColumn Width="*" Header="{Binding I18N.Scrolling_Time}"
+                                         Binding="{Binding Time, StringFormat='{}{0:HH:mm:ss.fff}'}" />
+                    </TableView.Columns>
+                </TableView>
+                <darp:ScrollToLatestButton Name="Latest" Target="{Binding #Log}">
+                    <darp:ScrollToLatestButton.Content>
+                        <MultiBinding StringFormat="{}{0} ({1})">
+                            <Binding Path="I18N.Scrolling_NewEntries" />
+                            <Binding ElementName="Latest" Path="NewItemCount" />
+                        </MultiBinding>
+                    </darp:ScrollToLatestButton.Content>
+                </darp:ScrollToLatestButton>
+            </Grid>
+        </StackPanel>
+    </controls:PageLayout>
+</UserControl>

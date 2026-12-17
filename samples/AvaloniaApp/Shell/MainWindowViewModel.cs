@@ -1,6 +1,7 @@
 namespace AvaloniaApp.Shell;
 
 using AvaloniaApp.Features.Dialogs;
+using AvaloniaApp.Features.Scrolling;
 using AvaloniaApp.Features.Settings;
 using AvaloniaApp.Features.Validation;
 using AvaloniaApp.Localization;
@@ -11,6 +12,8 @@ public sealed class MainWindowViewModel(IDialogService dialogService) : ViewMode
     public Resources I18N { get; } = Resources.Default;
 
     public SettingsViewModel Settings { get; } = new();
+
+    public ScrollingViewModel Scrolling { get; } = new();
 
     public SignUpViewModel Validation { get; } = new();
 

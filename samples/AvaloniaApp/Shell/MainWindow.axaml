@@ -19,6 +19,7 @@
     <Grid ColumnDefinitions="220,*">
         <ListBox Name="Navigation" Classes="navigation" Margin="4,8" SelectedIndex="0">
             <ListBoxItem Content="{CompiledBinding I18N.Settings_Title}" Tag="{CompiledBinding Settings}" />
+            <ListBoxItem Content="{CompiledBinding I18N.Scrolling_Title}" Tag="{CompiledBinding Scrolling}" />
             <ListBoxItem Content="{CompiledBinding I18N.Validation_Title}" Tag="{CompiledBinding Validation}" />
             <ListBoxItem Content="{CompiledBinding I18N.Dialogs_Title}" Tag="{CompiledBinding Dialogs}" />
         </ListBox>
