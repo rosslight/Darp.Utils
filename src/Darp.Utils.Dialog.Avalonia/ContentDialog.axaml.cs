@@ -23,6 +23,7 @@ internal sealed partial class ContentDialog : UserControl
     public ContentDialog()
     {
         InitializeComponent();
+        LosingFocus += OnLosingFocus;
         PrimaryButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Primary);
         SecondaryButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Secondary);
         CloseButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Close);
@@ -161,6 +162,16 @@ internal sealed partial class ContentDialog : UserControl
         };
 
     private void OnTopLevelClosed(object? sender, EventArgs e) => Close(ContentDialogResult.None);
+
+    private void OnLosingFocus(object? sender, FocusChangingEventArgs e)
+    {
+        // Keep the current tab stop when a backdrop click would focus the dialog itself.
+        if (e.NavigationMethod == NavigationMethod.Pointer && e.NewFocusedElement == this)
+            e.TryCancel();
+        // TabNavigation cycles among children only. A dialog without focusable children holds focus itself.
+        if (e.NavigationMethod == NavigationMethod.Tab && e.OldFocusedElement == this)
+            e.TryCancel();
+    }
 
     private void OnButtonClick(ContentDialogButton button)
     {

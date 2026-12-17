@@ -164,6 +164,44 @@ public sealed class ContentDialogTests
     }
 
     [AvaloniaFact]
+    public void Tab_AfterClickingBackdrop_ShouldContinueFromFocusedControl()
+    {
+        Window window = CreateWindow(new Button());
+        var input = new TextBox();
+        ContentDialog dialog = CreateDialog("Primary", closeText: "Close");
+        dialog.DialogContent = input;
+        Task<ContentDialogResult> task = Show(dialog, window);
+        input.IsFocused.ShouldBeTrue();
+
+        Click(window, new Point(20, 20));
+        Press(window, Key.Tab, PhysicalKey.Tab);
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        Click(window, new Point(20, 20));
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+        Press(window, Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        input.IsFocused.ShouldBeTrue();
+        Press(window, Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        dialog.CloseButton.IsFocused.ShouldBeTrue();
+        task.IsCompleted.ShouldBeFalse();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void Tab_WithoutFocusableContentOrButtons_ShouldStayOnDialog()
+    {
+        Window window = CreateWindow(new Button());
+        var dialog = new ContentDialog { DialogContent = "Message" };
+        _ = Show(dialog, window);
+
+        Press(window, Key.Tab, PhysicalKey.Tab);
+        dialog.IsFocused.ShouldBeTrue();
+        Press(window, Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        dialog.IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
     public void Escape_ShouldClickCloseButton()
     {
         Window window = CreateWindow();
@@ -333,18 +371,24 @@ public sealed class ContentDialogTests
     private static Rect GetBounds(Visual visual, Visual relativeTo) =>
         new Rect(visual.Bounds.Size).TransformToAABB(visual.TransformToVisual(relativeTo).ShouldNotBeNull());
 
-    private static void Click(Window window, Visual target)
+    private static void Click(Window window, Visual target) => Click(window, GetBounds(target, window).Center);
+
+    private static void Click(Window window, Point point)
     {
-        Point center = GetBounds(target, window).Center;
-        window.MouseDown(center, MouseButton.Left);
-        window.MouseUp(center, MouseButton.Left);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Press(Window window, Key key, PhysicalKey physicalKey)
+    private static void Press(
+        Window window,
+        Key key,
+        PhysicalKey physicalKey,
+        RawInputModifiers modifiers = RawInputModifiers.None
+    )
     {
-        window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
-        window.KeyRelease(key, RawInputModifiers.None, physicalKey, null);
+        window.KeyPress(key, modifiers, physicalKey, null);
+        window.KeyRelease(key, modifiers, physicalKey, null);
         Dispatcher.UIThread.RunJobs();
     }
 }
