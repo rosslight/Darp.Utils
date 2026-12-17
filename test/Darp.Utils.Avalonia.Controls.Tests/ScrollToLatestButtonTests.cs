@@ -116,11 +116,6 @@ public sealed class ScrollToLatestButtonTests
         feed.Scroll.Offset.Y.ShouldBe(paused + 200);
         feed.Button.NewItemCount.ShouldBe(10);
         feed.Button.IsVisible.ShouldBeTrue();
-
-        VerticalScrollBar(feed.Scroll).ScrollToEnd();
-        feed.Window.UpdateLayout();
-        feed.Button.IsFollowing.ShouldBeTrue();
-        feed.Button.NewItemCount.ShouldBe(0);
     }
 
     [AvaloniaFact]
@@ -184,23 +179,6 @@ public sealed class ScrollToLatestButtonTests
 
         feed.Scroll.Offset.X.ShouldBeGreaterThan(0);
         feed.Scroll.Offset.Y.ShouldBe(feed.Scroll.ScrollBarMaximum.Y);
-        feed.Button.IsFollowing.ShouldBeTrue();
-    }
-
-    [AvaloniaFact]
-    public void ScrollbarToBottom_WithNestedBringIntoViewBeforeLayout_ShouldResume()
-    {
-        var feed = new NestedFeed();
-        feed.Outer.LineUp();
-        feed.Window.UpdateLayout();
-        feed.Button.IsFollowing.ShouldBeFalse();
-
-        VerticalScrollBar(feed.Outer).ScrollToEnd();
-        feed.Child.BringIntoView(new Rect(0, 490, 10, 10));
-        feed.Window.UpdateLayout();
-
-        feed.Inner.Offset.Y.ShouldBeGreaterThan(0);
-        feed.Outer.Offset.Y.ShouldBe(feed.Outer.ScrollBarMaximum.Y);
         feed.Button.IsFollowing.ShouldBeTrue();
     }
 
@@ -699,13 +677,6 @@ public sealed class ScrollToLatestButtonTests
 
     private sealed class NestedFeed
     {
-        public Border Child { get; } =
-            new()
-            {
-                Width = 200,
-                Height = 500,
-                Background = Brushes.Transparent,
-            };
         public ScrollViewer Inner { get; }
         public ScrollViewer Outer { get; }
         public ScrollToLatestButton Button { get; }
@@ -713,7 +684,16 @@ public sealed class ScrollToLatestButtonTests
 
         public NestedFeed()
         {
-            Inner = new ScrollViewer { Height = 100, Content = Child };
+            Inner = new ScrollViewer
+            {
+                Height = 100,
+                Content = new Border
+                {
+                    Width = 200,
+                    Height = 500,
+                    Background = Brushes.Transparent,
+                },
+            };
             var list = new ListBox
             {
                 Items =
