@@ -9,6 +9,7 @@ using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
 using global::Avalonia.Layout;
+using global::Avalonia.Media;
 using global::Avalonia.VisualTree;
 using Shouldly;
 
@@ -189,43 +190,58 @@ public sealed class ScrollToLatestButtonTests
     [AvaloniaFact]
     public void ScrollbarToBottom_WithNestedBringIntoViewBeforeLayout_ShouldResume()
     {
-        var child = new Border { Height = 500 };
-        var inner = new ScrollViewer { Height = 100, Content = child };
-        var list = new ListBox
+        var feed = new NestedFeed();
+        feed.Outer.LineUp();
+        feed.Window.UpdateLayout();
+        feed.Button.IsFollowing.ShouldBeFalse();
+
+        VerticalScrollBar(feed.Outer).ScrollToEnd();
+        feed.Child.BringIntoView(new Rect(0, 490, 10, 10));
+        feed.Window.UpdateLayout();
+
+        feed.Inner.Offset.Y.ShouldBeGreaterThan(0);
+        feed.Outer.Offset.Y.ShouldBe(feed.Outer.ScrollBarMaximum.Y);
+        feed.Button.IsFollowing.ShouldBeTrue();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NestedScroll_ShouldResumeOnlyWhenInputChainsToOuterList(bool wheel)
+    {
+        var feed = new NestedFeed();
+        void ScrollDown()
         {
-            Items =
+            if (wheel)
             {
-                new Border { Height = 400 },
-                inner,
-            },
-        };
-        var button = new ScrollToLatestButton { Target = list };
-        var window = new Window
-        {
-            Width = 350,
-            Height = 220,
-            Content = new Grid { Children = { list, button } },
-        };
-        window.Show();
-        window.UpdateLayout();
-        var outer = list.Scroll.ShouldBeOfType<ScrollViewer>();
-        button.IsFollowing = false;
-        child.RaiseEvent(new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 50)));
-        window.UpdateLayout();
-        inner.Offset.Y.ShouldBe(50);
-        button.IsFollowing.ShouldBeFalse();
+                var point = feed.Inner.TranslatePoint(new Point(20, 20), feed.Window).ShouldNotBeNull();
+                feed.Window.MouseWheel(point, new Vector(0, -1));
+            }
+            else
+                feed.Child.RaiseEvent(
+                    new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 50))
+                );
+            feed.Window.UpdateLayout();
+        }
 
-        outer.LineUp();
-        window.UpdateLayout();
-        button.IsFollowing.ShouldBeFalse();
+        feed.Button.IsFollowing = false;
+        ScrollDown();
+        feed.Inner.Offset.Y.ShouldBeGreaterThan(0);
+        feed.Button.IsFollowing.ShouldBeFalse();
 
-        VerticalScrollBar(outer).ScrollToEnd();
-        child.BringIntoView(new Rect(0, 490, 10, 10));
-        window.UpdateLayout();
+        feed.Inner.ScrollToEnd();
+        feed.Inner.IsScrollChainingEnabled = false;
+        feed.Window.UpdateLayout();
+        ScrollDown();
+        feed.Button.IsFollowing.ShouldBeFalse();
 
-        inner.Offset.Y.ShouldBeGreaterThan(50);
-        outer.Offset.Y.ShouldBe(outer.ScrollBarMaximum.Y);
-        button.IsFollowing.ShouldBeTrue();
+        feed.Inner.IsScrollChainingEnabled = true;
+        feed.Outer.LineUp();
+        feed.Window.UpdateLayout();
+        feed.Outer.Offset.Y.ShouldBeLessThan(feed.Outer.ScrollBarMaximum.Y);
+        ScrollDown();
+        feed.Outer.Offset.Y.ShouldBe(feed.Outer.ScrollBarMaximum.Y);
+        feed.Button.IsFollowing.ShouldBeTrue();
     }
 
     [AvaloniaFact]
@@ -661,6 +677,44 @@ public sealed class ScrollToLatestButtonTests
             .GetVisualDescendants()
             .OfType<ScrollBar>()
             .Single(bar => bar.TemplatedParent == viewer && bar.Orientation == Orientation.Vertical);
+
+    private sealed class NestedFeed
+    {
+        public Border Child { get; } =
+            new()
+            {
+                Width = 200,
+                Height = 500,
+                Background = Brushes.Transparent,
+            };
+        public ScrollViewer Inner { get; }
+        public ScrollViewer Outer { get; }
+        public ScrollToLatestButton Button { get; }
+        public Window Window { get; }
+
+        public NestedFeed()
+        {
+            Inner = new ScrollViewer { Height = 100, Content = Child };
+            var list = new ListBox
+            {
+                Items =
+                {
+                    new Border { Height = 400 },
+                    Inner,
+                },
+            };
+            Button = new ScrollToLatestButton { Target = list };
+            Window = new Window
+            {
+                Width = 350,
+                Height = 220,
+                Content = new Grid { Children = { list, Button } },
+            };
+            Window.Show();
+            Window.UpdateLayout();
+            Outer = list.Scroll.ShouldBeOfType<ScrollViewer>();
+        }
+    }
 
     private sealed class Feed
     {
