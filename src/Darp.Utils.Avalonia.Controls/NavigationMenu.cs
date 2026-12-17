@@ -127,40 +127,46 @@ public sealed class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavig
         e.Handled = true;
     }
 
-    // The menu is a single tab stop: Tab leaves it in one step
+    // The menu is a single tab stop. Tab leaves it in one step and enters it at the selected item, otherwise at the first
+    // item. The entry is looked up when Tab is pressed, so it follows the selection and items that became disabled.
     (bool handled, IInputElement? next) ICustomKeyboardNavigation.GetNext(
         IInputElement element,
         NavigationDirection direction
-    ) =>
-        direction is NavigationDirection.Next or NavigationDirection.Previous
-        && element is Visual visual
-        && this.IsVisualAncestorOf(visual)
-            ? (true, null)
-            : (false, null);
+    )
+    {
+        if (direction is not (NavigationDirection.Next or NavigationDirection.Previous))
+            return (false, null);
+        if (IsInside(element))
+            return (true, null);
+        NavigationMenuItem? entry = GetTabEntry();
+        return (entry is not null, entry);
+    }
 
     /// <inheritdoc/>
     protected override void OnGettingFocus(FocusChangingEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnGettingFocus(e);
-        // Tab enters the menu at the selected item, otherwise at the first item, wherever it comes from: from before or
-        // after the menu, by wrapping around, or from a control with its own Tab handling. The entry is looked up now, so
-        // it follows the selection and items that became disabled.
+        // Tab can also reach the menu without asking it, e.g. by wrapping around from inside or from a control with its
+        // own Tab handling, and can land on a control inside an item. It still enters at the entry.
         if (
-            e.NavigationMethod != NavigationMethod.Tab
-            || e.NewFocusedElement is not NavigationMenuItem item
-            || IndexFromContainer(item) < 0
+            e.NavigationMethod == NavigationMethod.Tab
+            && IsInside(e.NewFocusedElement)
+            && GetTabEntry() is { } entry
+            && e.NewFocusedElement != entry
         )
-            return;
-        NavigationMenuItem? entry =
-            ContainerFromIndex(SelectedIndex) is NavigationMenuItem selected && CanFocus(selected)
-                ? selected
-                : (ItemsPanelRoot as NavigationMenuPanel)?.InVisualOrder().FirstOrDefault(CanFocus);
-        if (entry is not null && entry != item)
             e.TrySetNewFocusedElement(entry);
     }
 
-    private static bool CanFocus(NavigationMenuItem item) => item.IsVisible && item.IsEffectivelyEnabled;
+    private NavigationMenuItem? GetTabEntry() =>
+        ContainerFromIndex(SelectedIndex) is NavigationMenuItem selected && CanFocus(selected)
+            ? selected
+            : (ItemsPanelRoot as NavigationMenuPanel)?.InVisualOrder().FirstOrDefault(CanFocus);
+
+    private bool IsInside(IInputElement? element) => element is Visual visual && this.IsVisualAncestorOf(visual);
+
+    private static bool CanFocus(NavigationMenuItem item) =>
+        item.IsVisible && item.IsEffectivelyEnabled && item.Focusable;
 
     /// <inheritdoc/>
     protected override AutomationPeer OnCreateAutomationPeer() => new NavigationMenuAutomationPeer(this);

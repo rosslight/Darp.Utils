@@ -5,11 +5,14 @@ using global::Avalonia.Automation;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
+using global::Avalonia.Controls.Documents;
 using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
+using global::Avalonia.Layout;
+using global::Avalonia.Styling;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 using Shouldly;
@@ -80,6 +83,28 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
+    public void ControlsInsideItems_ShouldNeitherCatchTabNorStopTheArrowKeys()
+    {
+        var before = new Button();
+        var after = new Button();
+        var inner = new Button { Content = "Edit" };
+        var first = new NavigationMenuItem { Content = "Home" };
+        var last = new NavigationMenuItem { Content = inner };
+        var menu = new NavigationMenu { Items = { first, last }, SelectedIndex = 0 };
+        Window window = Show(new StackPanel { Children = { before, menu, after } });
+        after.Focus();
+
+        Press(window, Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+
+        first.IsFocused.ShouldBeTrue("Shift+Tab enters at the selected item, not at a control inside the last item");
+
+        inner.Focus();
+        Press(window, Key.Up, PhysicalKey.ArrowUp);
+
+        first.IsFocused.ShouldBeTrue("the arrow keys also move the focus from a control inside an item");
+    }
+
+    [AvaloniaFact]
     public void Overflow_ShouldScrollFooterWithTheOtherItems()
     {
         var footer = new NavigationMenuItem { IsFooter = true };
@@ -140,6 +165,7 @@ public sealed class NavigationMenuTests
             ("middle button", () => Click(window, point, MouseButton.Middle)),
             ("Shift+click", () => Click(window, point, MouseButton.Left, RawInputModifiers.Shift)),
             ("Ctrl+click", () => Click(window, point, MouseButton.Left, RawInputModifiers.Control)),
+            ("Cmd+click", () => Click(window, point, MouseButton.Left, RawInputModifiers.Meta)),
             (
                 "disabled item",
                 () =>
@@ -261,27 +287,29 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
-    public void Compact_ShouldHideLabelsWithoutMovingIcons()
+    public void Compact_ShouldShrinkToTheIconRailWithoutMovingTheIcons()
     {
         var icon = new Border { Width = 24, Height = 24 };
         var item = new NavigationMenuItem { Content = "Home", Icon = icon };
-        var menu = new NavigationMenu { Width = 48, Items = { item } };
-        Window window = Show(menu);
+        var menu = new NavigationMenu { Items = { item } };
+        Window window = Show(new StackPanel { Orientation = Orientation.Horizontal, Children = { menu } });
         ContentPresenter label = item.GetVisualDescendants()
             .OfType<ContentPresenter>()
             .Single(p => p.Name == "PART_ContentPresenter");
-        label.Opacity.ShouldBe(1);
+        menu.Bounds.Width.ShouldBeGreaterThan(48);
         Center(menu, icon).X.ShouldBe(24);
 
         menu.IsCompact = true;
         window.UpdateLayout();
 
+        menu.Bounds.Width.ShouldBe(48);
         label.Opacity.ShouldBe(0);
         Center(menu, icon).X.ShouldBe(24);
 
         menu.IsCompact = false;
         window.UpdateLayout();
 
+        menu.Bounds.Width.ShouldBeGreaterThan(48);
         label.Opacity.ShouldBe(1);
     }
 
@@ -314,21 +342,43 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
-    public void ToolTipOfTheApp_ShouldWinOverTheLabel()
+    public void ToolTipOfTheApp_ShouldWinOverTheLabel_AndGiveWayWhenRemoved()
     {
-        var item = new NavigationMenuItem { Content = "Settings", [ToolTip.TipProperty] = "Open the settings" };
-        var menu = new NavigationMenu { Width = 48, Items = { item } };
-        Window window = Show(menu);
+        var local = new NavigationMenuItem { Content = "Settings", [ToolTip.TipProperty] = "Open the settings" };
+        var later = new NavigationMenuItem { Content = "Dialogs" };
+        var menu = new NavigationMenu { Width = 48, Items = { local, later } };
+        // A style without a trigger gives a tip the lowest priority an app can give it
+        var styled = new NavigationMenuItem { Content = "Reports" };
+        var styledMenu = new NavigationMenu
+        {
+            Width = 48,
+            Items = { styled },
+            Styles =
+            {
+                new Style(x => x.OfType<NavigationMenuItem>())
+                {
+                    Setters = { new Setter(ToolTip.TipProperty, "Not available offline") },
+                },
+            },
+        };
+        Window window = Show(new StackPanel { Children = { menu, styledMenu } });
 
-        OpenToolTip(window, item).ShouldBe("Open the settings");
+        foreach (bool isCompact in (bool[])[false, true])
+        {
+            menu.IsCompact = isCompact;
+            styledMenu.IsCompact = isCompact;
+            window.UpdateLayout();
 
-        menu.IsCompact = true;
+            OpenToolTip(window, local).ShouldBe("Open the settings", $"local tip, compact: {isCompact}");
+            OpenToolTip(window, styled).ShouldBe("Not available offline", $"styled tip, compact: {isCompact}");
+        }
+
+        OpenToolTip(window, later).ShouldBe("Dialogs");
+        ToolTip.SetTip(later, "Not available offline");
+        OpenToolTip(window, later).ShouldBe("Not available offline");
+        later.ClearValue(ToolTip.TipProperty);
+        OpenToolTip(window, later).ShouldBe("Dialogs", "the label comes back once the tip of the app is removed");
         window.UpdateLayout();
-        OpenToolTip(window, item).ShouldBe("Open the settings");
-
-        menu.IsCompact = false;
-        window.UpdateLayout();
-        OpenToolTip(window, item).ShouldBe("Open the settings");
     }
 
     [AvaloniaFact]
@@ -348,7 +398,11 @@ public sealed class NavigationMenuTests
                 },
             },
         };
-        var menu = new NavigationMenu { Items = { explicitName, text, textBlock, panel } };
+        var inlines = new NavigationMenuItem
+        {
+            Content = new TextBlock { Inlines = new InlineCollection { new Run("Drafts") } },
+        };
+        var menu = new NavigationMenu { Items = { explicitName, text, textBlock, panel, inlines } };
         // A pane that starts closed: the labels of a compact menu are not shown, but still name the items
         var dataMenu = new NavigationMenu
         {
@@ -365,6 +419,7 @@ public sealed class NavigationMenuTests
         NameOf(text).ShouldBe("Home");
         NameOf(textBlock).ShouldBe("Settings");
         NameOf(panel).ShouldBe("Inbox");
+        NameOf(inlines).ShouldBe("Drafts");
         NameOf(templated).ShouldBe("Dialogs");
     }
 
@@ -425,7 +480,7 @@ public sealed class NavigationMenuTests
         object? tip = ToolTip.GetIsOpen(item)
             ? ToolTip.GetTip(item) switch
             {
-                TextBlock text => text.Text,
+                ToolTip toolTip => toolTip.Content,
                 var content => content,
             }
             : null;

@@ -61,17 +61,19 @@ public sealed class NavigationMenuItem : ListBoxItem
         ?? Presenter
             ?.GetVisualDescendants()
             .OfType<TextBlock>()
-            .Select(text => text.Text)
+            .Select(text => text.Inlines?.Text ?? text.Text)
             .FirstOrDefault(text => !string.IsNullOrEmpty(text));
 
-    // While the menu is compact, the theme sets the tip to a NavigationMenuItemToolTip, so that a tip of the app wins.
-    // The label can change while the menu is compact, e.g. through a binding, so the text is taken when the tip opens.
+    // The theme gives every item a NavigationMenuItemToolTip at the lowest priority, so that a tip of the app wins, also
+    // one from a style. It shows the label while the menu is compact. The label can change in the meantime, e.g. through
+    // a binding, so its text is taken when the tooltip opens.
     private void OnToolTipOpening(CancelRoutedEventArgs e)
     {
         if (ToolTip.GetTip(this) is not NavigationMenuItemToolTip tip)
             return;
-        tip.Text = ControlAutomationPeer.CreatePeerForElement(this).GetName();
-        e.Cancel = string.IsNullOrEmpty(tip.Text);
+        string? label = GetValue(NavigationMenu.IsCompactProperty) ? GetLabelText() : null;
+        tip.Content = label;
+        e.Cancel = string.IsNullOrEmpty(label);
     }
 
     /// <inheritdoc/>
@@ -106,13 +108,17 @@ public sealed class NavigationMenuItem : ListBoxItem
     }
 }
 
-/// <summary> The tooltip of a compact <see cref="NavigationMenuItem"/>, which shows the label of the item </summary>
+/// <summary> The tooltip of a <see cref="NavigationMenuItem"/>, which shows its label while the menu is compact </summary>
+/// <remarks>
+/// A tooltip itself, not its content: Avalonia wraps other tips in a new tooltip whenever the tip changes, which would
+/// give the same content a second parent.
+/// </remarks>
 [SuppressMessage(
     "Performance",
     "CA1812:Avoid uninstantiated internal classes",
     Justification = "Created by the template"
 )]
-internal sealed class NavigationMenuItemToolTip : TextBlock
+internal sealed class NavigationMenuItemToolTip : ToolTip
 {
-    protected override Type StyleKeyOverride => typeof(TextBlock);
+    protected override Type StyleKeyOverride => typeof(ToolTip);
 }

@@ -37,6 +37,12 @@
         <Setter Property="Margin" Value="4,2" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="ToolTip.Placement" Value="Right" />
+        <!-- Shows the label while the menu is compact. Set without a trigger, so that a tip of the app wins, also one from a style -->
+        <Setter Property="ToolTip.Tip">
+            <Template>
+                <controls:NavigationMenuItemToolTip />
+            </Template>
+        </Setter>
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
@@ -66,17 +72,13 @@
         <Style Selector="^:disabled">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
         </Style>
-        <!-- A compact menu shows only the icons, with the labels as tooltips. A tip set on the item wins over this one -->
+        <!-- A compact menu shows only the icons, with the labels as tooltips, also of disabled items -->
         <Style Selector="^:compact">
             <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
-            <Setter Property="ToolTip.Tip">
-                <Template>
-                    <controls:NavigationMenuItemToolTip />
-                </Template>
-            </Setter>
         </Style>
-        <!-- Transparent, not invisible: the label still builds its content, which names the item -->
+        <!-- Without width and transparent, but not invisible: the label still builds its content, which names the item -->
         <Style Selector="^:compact /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Width" Value="0" />
             <Setter Property="Opacity" Value="0" />
         </Style>
     </ControlTheme>
