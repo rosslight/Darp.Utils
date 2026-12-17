@@ -229,6 +229,32 @@ public sealed class ScrollToLatestButtonTests
     }
 
     [AvaloniaFact]
+    public void RemovingPendingRows_ShouldCountOnlyRemainingArrivals()
+    {
+        var feed = new Feed();
+        var rows = new AvaloniaList<int>(feed.Rows);
+        feed.Table.ItemsSource = rows;
+        feed.Window.UpdateLayout();
+        feed.Wheel(5);
+        rows.AddRange(Enumerable.Range(40, 4));
+        feed.Window.UpdateLayout();
+
+        rows.RemoveAt(41);
+        feed.Window.UpdateLayout();
+        feed.Button.NewItemCount.ShouldBe(3);
+
+        rows.RemoveRange(39, 2); // One old row and one pending arrival.
+        feed.Window.UpdateLayout();
+        feed.Button.NewItemCount.ShouldBe(2);
+
+        rows.RemoveRange(39, 2);
+        feed.Window.UpdateLayout();
+        feed.Button.NewItemCount.ShouldBe(0);
+        feed.Button.IsVisible.ShouldBeFalse();
+        feed.Button.IsFollowing.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
     public void RollingBuffer_ShouldKeepSameRowInPlaceWhilePaused()
     {
         var feed = new Feed();

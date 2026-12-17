@@ -246,7 +246,11 @@ public sealed class ScrollToLatestButton : Button
                 _appendedCount += added.Count;
                 break;
             case NotifyCollectionChangedAction.Remove when e.OldItems is { } removed:
-                _appendedCount = Math.Min(_appendedCount, count);
+                // Pending arrivals form the tail of the list. Only subtract the overlap
+                // with the removed range, using both indices from before the removal.
+                int firstPending = count + removed.Count - _appendedCount;
+                int removedEnd = e.OldStartingIndex + removed.Count;
+                _appendedCount -= Math.Clamp(removedEnd - firstPending, 0, removed.Count);
                 // A rolling log evicts rows above the viewport. Estimate their height from a
                 // realized row, since the removed rows themselves are usually virtualized.
                 if (
