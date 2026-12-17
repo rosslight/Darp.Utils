@@ -116,14 +116,132 @@ public sealed class ScrollToLatestButtonTests
         feed.Button.NewItemCount.ShouldBe(10);
         feed.Button.IsVisible.ShouldBeTrue();
 
-        var scrollbar = feed
-            .Scroll.GetVisualDescendants()
-            .OfType<ScrollBar>()
-            .Single(bar => bar.Orientation == Orientation.Vertical);
-        scrollbar.ScrollToEnd();
+        VerticalScrollBar(feed.Scroll).ScrollToEnd();
         feed.Window.UpdateLayout();
         feed.Button.IsFollowing.ShouldBeTrue();
         feed.Button.NewItemCount.ShouldBe(0);
+    }
+
+    [AvaloniaFact]
+    public void DraggingThumbToBottom_AfterReattachingTarget_ShouldResume()
+    {
+        var feed = new Feed();
+        feed.Wheel(10);
+        feed.Button.Target = null;
+        feed.Button.Target = feed.Table;
+        feed.Window.UpdateLayout();
+        feed.Button.IsFollowing.ShouldBeFalse();
+
+        var thumb = VerticalScrollBar(feed.Scroll).GetVisualDescendants().OfType<Thumb>().Single();
+        Point start = thumb
+            .TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), feed.Window)
+            .ShouldNotBeNull();
+        var end = new Point(start.X, feed.Window.Height);
+        feed.Window.MouseMove(start);
+        feed.Window.MouseDown(start, MouseButton.Left);
+        feed.Window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        feed.Window.MouseUp(end, MouseButton.Left);
+        feed.Window.UpdateLayout();
+
+        feed.Scroll.Offset.Y.ShouldBe(feed.Scroll.ScrollBarMaximum.Y);
+        feed.Button.IsFollowing.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ReplacingViewerTemplate_ShouldListenOnlyToNewScrollBar()
+    {
+        var feed = new Feed();
+        var oldBar = VerticalScrollBar(feed.Scroll);
+        var template = feed.Scroll.Template;
+        feed.Scroll.Template = null;
+        feed.Scroll.ApplyTemplate();
+        feed.Scroll.Template = template;
+        feed.Window.UpdateLayout();
+        var newBar = VerticalScrollBar(feed.Scroll);
+        newBar.ShouldNotBeSameAs(oldBar);
+
+        feed.Button.IsFollowing = false;
+        oldBar.ScrollToEnd();
+        feed.Button.IsFollowing.ShouldBeFalse();
+        feed.Wheel(5);
+        newBar.ScrollToEnd();
+        feed.Window.UpdateLayout();
+        feed.Button.IsFollowing.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ScrollbarToBottom_WithHorizontalBringIntoViewBeforeLayout_ShouldResume()
+    {
+        var feed = new Feed();
+        feed.Click(new Point(90, 110));
+        feed.Append(1);
+        var row = feed.Table.ContainerFromIndex(feed.Table.SelectedIndex).ShouldNotBeNull();
+
+        VerticalScrollBar(feed.Scroll).ScrollToEnd();
+        row.BringIntoView(new Rect(740, 5, 10, 10));
+        feed.Window.UpdateLayout();
+
+        feed.Scroll.Offset.X.ShouldBeGreaterThan(0);
+        feed.Scroll.Offset.Y.ShouldBe(feed.Scroll.ScrollBarMaximum.Y);
+        feed.Button.IsFollowing.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ScrollbarToBottom_WithNestedBringIntoViewBeforeLayout_ShouldResume()
+    {
+        var child = new Border { Height = 500 };
+        var inner = new ScrollViewer { Height = 100, Content = child };
+        var list = new ListBox
+        {
+            Items =
+            {
+                new Border { Height = 400 },
+                inner,
+            },
+        };
+        var button = new ScrollToLatestButton { Target = list };
+        var window = new Window
+        {
+            Width = 350,
+            Height = 220,
+            Content = new Grid { Children = { list, button } },
+        };
+        window.Show();
+        window.UpdateLayout();
+        var outer = list.Scroll.ShouldBeOfType<ScrollViewer>();
+        button.IsFollowing = false;
+        child.RaiseEvent(new ScrollGestureEventArgs(ScrollGestureEventArgs.GetNextFreeId(), new Vector(0, 50)));
+        window.UpdateLayout();
+        inner.Offset.Y.ShouldBe(50);
+        button.IsFollowing.ShouldBeFalse();
+
+        outer.LineUp();
+        window.UpdateLayout();
+        button.IsFollowing.ShouldBeFalse();
+
+        VerticalScrollBar(outer).ScrollToEnd();
+        child.BringIntoView(new Rect(0, 490, 10, 10));
+        window.UpdateLayout();
+
+        inner.Offset.Y.ShouldBeGreaterThan(50);
+        outer.Offset.Y.ShouldBe(outer.ScrollBarMaximum.Y);
+        button.IsFollowing.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ProgrammaticOffsetToBottom_AfterPartialWheelScroll_ShouldStayPaused()
+    {
+        var feed = new Feed();
+        feed.Wheel(5);
+        feed.Wheel(-1);
+        feed.Button.IsFollowing.ShouldBeFalse();
+
+        feed.Scroll.Offset = feed.Scroll.Offset.WithY(feed.Scroll.ScrollBarMaximum.Y);
+        feed.Window.UpdateLayout();
+
+        feed.Button.IsFollowing.ShouldBeFalse();
+        feed.Append(1);
+        feed.Button.NewItemCount.ShouldBe(1);
     }
 
     [AvaloniaFact]
@@ -537,6 +655,12 @@ public sealed class ScrollToLatestButtonTests
         feed.Button.IsFollowing.ShouldBeTrue();
         feed.Scroll.Offset.Y.ShouldBe(feed.Scroll.ScrollBarMaximum.Y);
     }
+
+    private static ScrollBar VerticalScrollBar(ScrollViewer viewer) =>
+        viewer
+            .GetVisualDescendants()
+            .OfType<ScrollBar>()
+            .Single(bar => bar.TemplatedParent == viewer && bar.Orientation == Orientation.Vertical);
 
     private sealed class Feed
     {

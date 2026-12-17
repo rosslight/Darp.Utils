@@ -145,7 +145,7 @@ A collection of classes and methods to help reduce the boilerplate when working 
 Fluent controls for Avalonia. They work with `Avalonia.Themes.Fluent2` and FluentAvalonia.
 
 - `SettingsCard`, `SettingsExpander`: Settings controls like the ones of the Windows Community Toolkit
-- `ScrollToLatestButton` follows a `ListBox` or `TableView` as rows arrive. Click a row or scroll up to pause. When new rows extend below the viewport, click the chevron or scroll to the bottom to resume.
+- `ScrollToLatestButton` follows a `ListBox` or `TableView` as rows arrive. Click a row or scroll up to pause. To resume, click the chevron, press End, or scroll to the bottom with the mouse wheel, vertical scrollbar, or touch.
 
 Example:
 ```xml
@@ -168,7 +168,7 @@ Example:
 </Grid>
 ```
 
-Bind `IsFollowing` to control following from a view model. The [sample](samples/AvaloniaApp/Features/Scrolling/ScrollingView.axaml) uses `Content` and the read-only `NewItemCount` to add a localized label.
+Calling `BringIntoView()` or setting `ScrollViewer.Offset` preserves a pause. Set `IsFollowing` to `true` to resume from code or a view model. The [sample](samples/AvaloniaApp/Features/Scrolling/ScrollingView.axaml) uses `Content` and the read-only `NewItemCount` to add a localized label.
 
 ## Darp.Utils.ResxSourceGenerator
 [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.ResxSourceGenerator.svg)](https://www.nuget.org/packages/Darp.Utils.ResxSourceGenerator)
