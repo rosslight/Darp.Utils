@@ -168,7 +168,7 @@ Example:
 </Grid>
 ```
 
-Bind `IsFollowing` to control following from a view model. The [sample](samples/AvaloniaApp/Features/Scrolling/ScrollingView.axaml) uses `Content` and the read-only `NewItemCount` to add a localized label. For rolling logs, use uniform row heights so removing old rows keeps the reading position stable.
+Bind `IsFollowing` to control following from a view model. The [sample](samples/AvaloniaApp/Features/Scrolling/ScrollingView.axaml) uses `Content` and the read-only `NewItemCount` to add a localized label.
 
 ## Darp.Utils.ResxSourceGenerator
 [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.ResxSourceGenerator.svg)](https://www.nuget.org/packages/Darp.Utils.ResxSourceGenerator)

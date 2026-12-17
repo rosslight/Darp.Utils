@@ -251,17 +251,6 @@ public sealed class ScrollToLatestButton : Button
                 int firstPending = count + removed.Count - _appendedCount;
                 int removedEnd = e.OldStartingIndex + removed.Count;
                 _appendedCount -= Math.Clamp(removedEnd - firstPending, 0, removed.Count);
-                // A rolling log evicts rows above the viewport. Estimate their height from a
-                // realized row, since the removed rows themselves are usually virtualized.
-                if (
-                    e.OldStartingIndex == 0
-                    && target.Scroll is ScrollViewer { Offset.Y: > 0 } viewer
-                    && target.GetRealizedContainers().FirstOrDefault() is { } row
-                )
-                {
-                    double offset = Math.Max(0, viewer.Offset.Y - row.Bounds.Height * removed.Count);
-                    viewer.SetCurrentValue(ScrollViewer.OffsetProperty, viewer.Offset.WithY(offset));
-                }
                 break;
         }
     }

@@ -255,22 +255,17 @@ public sealed class ScrollToLatestButtonTests
     }
 
     [AvaloniaFact]
-    public void RollingBuffer_ShouldKeepSameRowInPlaceWhilePaused()
+    public void RemovingFirstRowWhilePaused_ShouldLeaveAnchoringToAvalonia()
     {
         var feed = new Feed();
         feed.Wheel(4);
-        var row = feed.Table.GetRealizedContainers().First(x => x.TranslatePoint(default, feed.Window)?.Y > 90);
-        int index = feed.Table.IndexFromContainer(row);
-        double top = row.TranslatePoint(default, feed.Window).ShouldNotBeNull().Y;
-        for (int i = 0; i < 7; i++)
-        {
-            feed.Rows.Add(40 + i);
-            feed.Rows.RemoveAt(0);
-        }
+        Vector paused = feed.Scroll.Offset;
+
+        feed.Rows.RemoveAt(0);
+
+        // Avalonia can adjust the offset during layout. The button must not adjust it first.
+        feed.Scroll.Offset.ShouldBe(paused);
         feed.Window.UpdateLayout();
-        var sameRow = feed.Table.ContainerFromIndex(index - 7).ShouldNotBeNull();
-        sameRow.TranslatePoint(default, feed.Window).ShouldNotBeNull().Y.ShouldBe(top, 1);
-        feed.Button.NewItemCount.ShouldBe(7);
         feed.Button.IsFollowing.ShouldBeFalse();
     }
 
@@ -327,7 +322,7 @@ public sealed class ScrollToLatestButtonTests
         }
         feed.Window.UpdateLayout();
         feed.Button.NewItemCount.ShouldBe(40);
-        feed.Scroll.Offset.Y.ShouldBe(0);
+        feed.Button.IsFollowing.ShouldBeFalse();
         feed.Button.IsFollowing = true;
         feed.Window.UpdateLayout();
         feed.Rows.RemoveAt(0);
