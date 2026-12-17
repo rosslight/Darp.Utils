@@ -102,11 +102,8 @@ await dialogService.CreateContentDialog("Title", viewModel)
     .ShowAsync();
 ```
 
-In `Darp.Utils.Dialog.Avalonia`, the title and buttons stay visible while the content scrolls.
-The built-in dialogs handle scrolling. If a custom view can grow taller than the available space,
-wrap it in a `ScrollViewer` unless it already handles scrolling, like a `ListBox`.
-
 Like the WinUI `ContentDialog`, dialogs are limited to 320–548 wide and 184–756 high.
+In `Darp.Utils.Dialog.Avalonia`, wrap tall custom views in a `ScrollViewer` unless they already scroll.
 Style `darp|ContentDialogBox` to change the limits of all dialogs, and add a class to change them for single dialogs:
 ```csharp
 await dialogService.CreateContentDialog("Title", viewModel).AddClass("wide").ShowAsync();
