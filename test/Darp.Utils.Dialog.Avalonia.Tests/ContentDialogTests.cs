@@ -1,6 +1,7 @@
 namespace Darp.Utils.Dialog.Avalonia.Tests;
 
 using global::Avalonia;
+using Darp.Utils.Dialog.DialogData;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Headless;
@@ -57,6 +58,43 @@ public sealed class ContentDialogTests
         task.IsCompleted.ShouldBeFalse();
         dialog.Close(ContentDialogResult.None);
         await task;
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_WhenWindowShrinks_ShouldKeepScrollingInsideContent()
+    {
+        Window window = CreateWindow();
+        var viewer = new ScrollViewer { Content = new Border { Height = 2000 } };
+        ContentDialog dialog = CreateDialog("Ok");
+        dialog.Title = "Title";
+        dialog.DialogContent = viewer;
+        _ = Show(dialog, window);
+
+        double height = viewer.Viewport.Height;
+        height.ShouldBeGreaterThan(0);
+        height.ShouldBeLessThan(viewer.Extent.Height);
+        window.Height = 360;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        viewer.Viewport.Height.ShouldBeGreaterThan(0);
+        viewer.Viewport.Height.ShouldBeLessThan(height);
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_WithLongMessage_ShouldScrollOnlyTheMessage()
+    {
+        Window window = CreateWindow();
+        ContentDialog dialog = CreateDialog("Ok");
+        dialog.Title = "Details";
+        dialog.DialogContent = new MessageBoxViewModel { Message = string.Join("\n", Enumerable.Repeat("Line", 100)) };
+        _ = Show(dialog, window);
+
+        var viewer = dialog.ContentHost.GetVisualDescendants().OfType<ScrollViewer>().Single();
+        viewer.Viewport.Height.ShouldBeGreaterThan(0);
+        viewer.Extent.Height.ShouldBeGreaterThan(viewer.Viewport.Height);
+        dialog.Close(ContentDialogResult.None);
     }
 
     [AvaloniaFact]
