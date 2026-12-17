@@ -179,4 +179,34 @@
   <data name="Dialogs.Wide.Message" xml:space="preserve">
     <value>Dieser Dialog hat die Style-Klasse "wide". Ein Style in App.axaml macht Dialoge mit dieser Klasse breiter, deshalb ist dieser Dialog breiter als die anderen, die die Standardgrößen des WinUI ContentDialog behalten.</value>
   </data>
+  <data name="Scrolling.Title" xml:space="preserve">
+    <value>Automatisches Scrollen</value>
+  </data>
+  <data name="Scrolling.Description" xml:space="preserve">
+    <value>Klicke auf eine Zeile oder scrolle nach oben, um zu pausieren. Klicke auf die Schaltfläche oder scrolle ganz nach unten, um neuen Einträgen wieder zu folgen.</value>
+  </data>
+  <data name="Scrolling.Live" xml:space="preserve">
+    <value>Live-Updates</value>
+  </data>
+  <data name="Scrolling.Stopped" xml:space="preserve">
+    <value>Updates gestoppt</value>
+  </data>
+  <data name="Scrolling.Add" xml:space="preserve">
+    <value>Eintrag hinzufügen</value>
+  </data>
+  <data name="Scrolling.Batch" xml:space="preserve">
+    <value>50 Einträge hinzufügen</value>
+  </data>
+  <data name="Scrolling.Time" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Scrolling.Follow" xml:space="preserve">
+    <value>Folgen</value>
+  </data>
+  <data name="Scrolling.NewEntries" xml:space="preserve">
+    <value>Neue Logeinträge</value>
+  </data>
+  <data name="Scrolling.Clear" xml:space="preserve">
+    <value>Leeren</value>
+  </data>
 </root>
