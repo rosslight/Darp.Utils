@@ -1,11 +1,13 @@
 namespace Darp.Utils.Avalonia.Controls;
 
+using System.Diagnostics.CodeAnalysis;
 using global::Avalonia;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Interactivity;
+using global::Avalonia.VisualTree;
 
 /// <summary>
 /// A page in a <see cref="NavigationMenu"/>: an optional icon and the <see cref="ContentControl.Content"/> as label.
@@ -49,26 +51,27 @@ public sealed class NavigationMenuItem : ListBoxItem
     {
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
-        if (change.Property != NavigationMenu.IsCompactProperty)
-            return;
-        bool isCompact = change.GetNewValue<bool>();
-        PseudoClasses.Set(CompactPseudoClass, isCompact);
-        // A tooltip opens only when there is a tip. Its text is taken when it opens, see OnToolTipOpening
-        if (isCompact)
-            ToolTip.SetTip(this, string.Empty);
-        else
-            ClearValue(ToolTip.TipProperty);
+        if (change.Property == NavigationMenu.IsCompactProperty)
+            PseudoClasses.Set(CompactPseudoClass, change.GetNewValue<bool>());
     }
 
-    // The label can change while the menu is compact, e.g. through a binding or a template, so the tip is the name of
-    // the item at the moment the tooltip opens. Content without text gets no tooltip.
+    /// <summary> The first text of the label, e.g. a string, the text of a text block or of a templated data item </summary>
+    private string? GetLabelText() =>
+        Content as string
+        ?? Presenter
+            ?.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .Select(text => text.Text)
+            .FirstOrDefault(text => !string.IsNullOrEmpty(text));
+
+    // While the menu is compact, the theme sets the tip to a NavigationMenuItemToolTip, so that a tip of the app wins.
+    // The label can change while the menu is compact, e.g. through a binding, so the text is taken when the tip opens.
     private void OnToolTipOpening(CancelRoutedEventArgs e)
     {
-        string? name = ControlAutomationPeer.CreatePeerForElement(this).GetName();
-        if (string.IsNullOrEmpty(name))
-            e.Cancel = true;
-        else
-            ToolTip.SetTip(this, name);
+        if (ToolTip.GetTip(this) is not NavigationMenuItemToolTip tip)
+            return;
+        tip.Text = ControlAutomationPeer.CreatePeerForElement(this).GetName();
+        e.Cancel = string.IsNullOrEmpty(tip.Text);
     }
 
     /// <inheritdoc/>
@@ -82,9 +85,8 @@ public sealed class NavigationMenuItem : ListBoxItem
     {
         private readonly NavigationMenuItem _owner = owner;
 
-        // The base names a data item after its template and a control after its type, so a control is named after its text
-        protected override string? GetNameCore() =>
-            _owner.Content is Control content ? SettingsCard.GetAutomationName(_owner, content) : base.GetNameCore();
+        // The base names a control after its type and some data items after ToString, so the item is named after its label
+        protected override string? GetNameCore() => SettingsCard.GetAutomationName(_owner, _owner.GetLabelText());
 
         public void Invoke()
         {
@@ -102,4 +104,15 @@ public sealed class NavigationMenuItem : ListBoxItem
             // Only the app can clear the selection
         }
     }
+}
+
+/// <summary> The tooltip of a compact <see cref="NavigationMenuItem"/>, which shows the label of the item </summary>
+[SuppressMessage(
+    "Performance",
+    "CA1812:Avoid uninstantiated internal classes",
+    Justification = "Created by the template"
+)]
+internal sealed class NavigationMenuItemToolTip : TextBlock
+{
+    protected override Type StyleKeyOverride => typeof(TextBlock);
 }

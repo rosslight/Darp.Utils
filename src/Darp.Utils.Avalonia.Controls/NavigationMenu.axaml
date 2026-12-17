@@ -66,9 +66,18 @@
         <Style Selector="^:disabled">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
         </Style>
-        <!-- A compact menu shows only the icons -->
+        <!-- A compact menu shows only the icons, with the labels as tooltips. A tip set on the item wins over this one -->
+        <Style Selector="^:compact">
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+            <Setter Property="ToolTip.Tip">
+                <Template>
+                    <controls:NavigationMenuItemToolTip />
+                </Template>
+            </Setter>
+        </Style>
+        <!-- Transparent, not invisible: the label still builds its content, which names the item -->
         <Style Selector="^:compact /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Opacity" Value="0" />
         </Style>
     </ControlTheme>
 </ResourceDictionary>

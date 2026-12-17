@@ -37,8 +37,7 @@ internal sealed class NavigationMenuPanel : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         double footerTop =
-            finalSize.Height
-            - Children.OfType<NavigationMenuItem>().Where(item => item.IsFooter).Sum(item => item.DesiredSize.Height);
+            finalSize.Height - InVisualOrder().Where(item => item.IsFooter).Sum(item => item.DesiredSize.Height);
         double y = 0;
         foreach (NavigationMenuItem item in InVisualOrder())
         {

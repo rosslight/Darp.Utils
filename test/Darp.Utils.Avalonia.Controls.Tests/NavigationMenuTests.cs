@@ -51,6 +51,35 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
+    public void Tab_ShouldEnterAtTheSelectedItem_WhenItWrapsAroundIntoTheMenu()
+    {
+        var first = new NavigationMenuItem();
+        var second = new NavigationMenuItem();
+        var selected = new NavigationMenuItem();
+        var menu = new NavigationMenu { Items = { first, second, selected }, SelectedIndex = 2 };
+        Window window = Show(
+            new StackPanel
+            {
+                Children =
+                {
+                    menu,
+                    new TextBlock { Text = "Not focusable" },
+                },
+            }
+        );
+        second.Focus();
+
+        Press(window, Key.Tab, PhysicalKey.Tab);
+
+        selected.IsFocused.ShouldBeTrue();
+
+        Press(window, Key.Home, PhysicalKey.Home);
+        Press(window, Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+
+        selected.IsFocused.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
     public void Overflow_ShouldScrollFooterWithTheOtherItems()
     {
         var footer = new NavigationMenuItem { IsFooter = true };
@@ -241,19 +270,19 @@ public sealed class NavigationMenuTests
         ContentPresenter label = item.GetVisualDescendants()
             .OfType<ContentPresenter>()
             .Single(p => p.Name == "PART_ContentPresenter");
-        label.IsVisible.ShouldBeTrue();
+        label.Opacity.ShouldBe(1);
         Center(menu, icon).X.ShouldBe(24);
 
         menu.IsCompact = true;
         window.UpdateLayout();
 
-        label.IsVisible.ShouldBeFalse();
+        label.Opacity.ShouldBe(0);
         Center(menu, icon).X.ShouldBe(24);
 
         menu.IsCompact = false;
         window.UpdateLayout();
 
-        label.IsVisible.ShouldBeTrue();
+        label.Opacity.ShouldBe(1);
     }
 
     [AvaloniaFact]
@@ -263,11 +292,12 @@ public sealed class NavigationMenuTests
         var label = new TextBlock();
         var laterText = new NavigationMenuItem { Content = label };
         var noText = new NavigationMenuItem { Content = new Border() };
+        var disabled = new NavigationMenuItem { Content = "Database", IsEnabled = false };
         var menu = new NavigationMenu
         {
             Width = 48,
             IsCompact = true,
-            Items = { text, laterText, noText },
+            Items = { text, laterText, noText, disabled },
         };
         Window window = Show(menu);
         label.Text = "Settings";
@@ -275,6 +305,7 @@ public sealed class NavigationMenuTests
         OpenToolTip(window, text).ShouldBe("Home");
         OpenToolTip(window, laterText).ShouldBe("Settings");
         OpenToolTip(window, noText).ShouldBeNull("content without text has no tooltip");
+        OpenToolTip(window, disabled).ShouldBe("Database", "a disabled item is still labeled");
 
         menu.IsCompact = false;
         window.UpdateLayout();
@@ -283,16 +314,49 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
+    public void ToolTipOfTheApp_ShouldWinOverTheLabel()
+    {
+        var item = new NavigationMenuItem { Content = "Settings", [ToolTip.TipProperty] = "Open the settings" };
+        var menu = new NavigationMenu { Width = 48, Items = { item } };
+        Window window = Show(menu);
+
+        OpenToolTip(window, item).ShouldBe("Open the settings");
+
+        menu.IsCompact = true;
+        window.UpdateLayout();
+        OpenToolTip(window, item).ShouldBe("Open the settings");
+
+        menu.IsCompact = false;
+        window.UpdateLayout();
+        OpenToolTip(window, item).ShouldBe("Open the settings");
+    }
+
+    [AvaloniaFact]
     public void Automation_ShouldNameItemsAfterTheirLabel()
     {
         var explicitName = new NavigationMenuItem { Content = "Home", [AutomationProperties.NameProperty] = "Start" };
         var text = new NavigationMenuItem { Content = "Home" };
         var textBlock = new NavigationMenuItem { Content = new TextBlock { Text = "Settings" } };
-        var menu = new NavigationMenu { Items = { explicitName, text, textBlock } };
+        var panel = new NavigationMenuItem
+        {
+            Content = new StackPanel
+            {
+                Children =
+                {
+                    new TextBlock { Text = "Inbox" },
+                    new TextBlock { Text = "3" },
+                },
+            },
+        };
+        var menu = new NavigationMenu { Items = { explicitName, text, textBlock, panel } };
+        // A pane that starts closed: the labels of a compact menu are not shown, but still name the items
         var dataMenu = new NavigationMenu
         {
+            IsCompact = true,
             ItemsSource = new[] { new Page("Dialogs") },
-            ItemTemplate = new FuncDataTemplate<Page>((page, _) => new TextBlock { Text = page.Title }),
+            ItemTemplate = new FuncDataTemplate<Page>(
+                (page, _) => new StackPanel { Children = { new TextBlock { Text = page.Title } } }
+            ),
         };
         Show(new StackPanel { Children = { menu, dataMenu } });
         var templated = dataMenu.ContainerFromIndex(0).ShouldBeOfType<NavigationMenuItem>();
@@ -300,6 +364,7 @@ public sealed class NavigationMenuTests
         NameOf(explicitName).ShouldBe("Start");
         NameOf(text).ShouldBe("Home");
         NameOf(textBlock).ShouldBe("Settings");
+        NameOf(panel).ShouldBe("Inbox");
         NameOf(templated).ShouldBe("Dialogs");
     }
 
@@ -357,7 +422,13 @@ public sealed class NavigationMenuTests
         ToolTip.SetShowDelay(item, 0);
         window.MouseMove(Center(window, item));
         Dispatcher.UIThread.RunJobs();
-        object? tip = ToolTip.GetIsOpen(item) ? ToolTip.GetTip(item) : null;
+        object? tip = ToolTip.GetIsOpen(item)
+            ? ToolTip.GetTip(item) switch
+            {
+                TextBlock text => text.Text,
+                var content => content,
+            }
+            : null;
         window.MouseMove(new Point(window.Bounds.Width - 1, window.Bounds.Height - 1));
         Dispatcher.UIThread.RunJobs();
         return tip;

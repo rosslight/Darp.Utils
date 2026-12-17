@@ -78,7 +78,7 @@ public sealed class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavig
         bool invoke = eventArgs switch
         {
             PointerReleasedEventArgs e => e.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonReleased
-                && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) == 0
+                && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Meta)) == 0
                 && new Rect(container.Bounds.Size).Contains(e.GetPosition(container)),
             KeyEventArgs e => ShouldTriggerSelection(container, e),
             _ => false,
@@ -116,27 +116,48 @@ public sealed class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavig
         if (e.Key is Key.Up or Key.End)
             items = items.Reverse();
         if (e.Key is Key.Up or Key.Down)
-            items = items.SkipWhile(item => item != e.Source).Skip(1);
+        {
+            // The key can come from a control inside the item
+            NavigationMenuItem? current = (e.Source as Visual)?.FindAncestorOfType<NavigationMenuItem>(
+                includeSelf: true
+            );
+            items = items.SkipWhile(item => item != current).Skip(1);
+        }
         items.FirstOrDefault(CanFocus)?.Focus(NavigationMethod.Directional);
         e.Handled = true;
     }
 
-    // The menu is a single tab stop. Tab leaves it in one step and enters it at the selected item, otherwise at the
-    // first item. The entry is looked up when Tab is pressed, so it follows the selection and items that become disabled.
+    // The menu is a single tab stop: Tab leaves it in one step
     (bool handled, IInputElement? next) ICustomKeyboardNavigation.GetNext(
         IInputElement element,
         NavigationDirection direction
-    )
+    ) =>
+        direction is NavigationDirection.Next or NavigationDirection.Previous
+        && element is Visual visual
+        && this.IsVisualAncestorOf(visual)
+            ? (true, null)
+            : (false, null);
+
+    /// <inheritdoc/>
+    protected override void OnGettingFocus(FocusChangingEventArgs e)
     {
-        if (direction is not (NavigationDirection.Next or NavigationDirection.Previous))
-            return (false, null);
-        if (element is Visual visual && this.IsVisualAncestorOf(visual))
-            return (true, null);
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnGettingFocus(e);
+        // Tab enters the menu at the selected item, otherwise at the first item, wherever it comes from: from before or
+        // after the menu, by wrapping around, or from a control with its own Tab handling. The entry is looked up now, so
+        // it follows the selection and items that became disabled.
+        if (
+            e.NavigationMethod != NavigationMethod.Tab
+            || e.NewFocusedElement is not NavigationMenuItem item
+            || IndexFromContainer(item) < 0
+        )
+            return;
         NavigationMenuItem? entry =
             ContainerFromIndex(SelectedIndex) is NavigationMenuItem selected && CanFocus(selected)
                 ? selected
                 : (ItemsPanelRoot as NavigationMenuPanel)?.InVisualOrder().FirstOrDefault(CanFocus);
-        return (entry is not null, entry);
+        if (entry is not null && entry != item)
+            e.TrySetNewFocusedElement(entry);
     }
 
     private static bool CanFocus(NavigationMenuItem item) => item.IsVisible && item.IsEffectivelyEnabled;
