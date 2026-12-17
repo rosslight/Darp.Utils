@@ -187,6 +187,28 @@ public sealed class ContentDialogTests
         dialog.Close(ContentDialogResult.None);
     }
 
+    [AvaloniaTheory]
+    [InlineData(RawInputModifiers.None, ContentDialogButton.Primary)]
+    [InlineData(RawInputModifiers.Shift, ContentDialogButton.Close)]
+    public void Tab_WhenButtonsBecomeEnabled_ShouldEnterDialogInTabOrder(
+        RawInputModifiers modifiers,
+        ContentDialogButton expected
+    )
+    {
+        Window window = CreateWindow(new Button());
+        ContentDialog dialog = CreateDialog("Primary", closeText: "Close");
+        dialog.PrimaryButton.IsEnabled = false;
+        dialog.CloseButton.IsEnabled = false;
+        _ = Show(dialog, window);
+        dialog.IsFocused.ShouldBeTrue();
+
+        dialog.PrimaryButton.IsEnabled = true;
+        dialog.CloseButton.IsEnabled = true;
+        Press(window, Key.Tab, PhysicalKey.Tab, modifiers);
+        dialog.GetButton(expected).ShouldNotBeNull().IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
     [AvaloniaFact]
     public void Tab_WithoutFocusableContentOrButtons_ShouldStayOnDialog()
     {

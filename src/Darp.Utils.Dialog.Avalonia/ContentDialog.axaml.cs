@@ -137,7 +137,16 @@ internal sealed partial class ContentDialog : UserControl
         base.OnKeyDown(e);
         if (e.Handled || _showing is null)
             return;
-        if (e.Key is Key.Escape && IsClosingOnEscape)
+        if (e.Key is Key.Tab && IsFocused)
+        {
+            // A control may have become focusable since the dialog took focus.
+            e.Handled = true;
+            IInputElement? target = e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+                ? FocusManager.FindLastFocusableElement(DialogBox)
+                : FocusManager.FindFirstFocusableElement(DialogBox);
+            target?.Focus(NavigationMethod.Tab, e.KeyModifiers);
+        }
+        else if (e.Key is Key.Escape && IsClosingOnEscape)
         {
             e.Handled = true;
             if (CloseButton.IsVisible)
@@ -167,9 +176,6 @@ internal sealed partial class ContentDialog : UserControl
     {
         // Keep the current tab stop when a backdrop click would focus the dialog itself.
         if (e.NavigationMethod == NavigationMethod.Pointer && e.NewFocusedElement == this)
-            e.TryCancel();
-        // TabNavigation cycles among children only. A dialog without focusable children holds focus itself.
-        if (e.NavigationMethod == NavigationMethod.Tab && e.OldFocusedElement == this)
             e.TryCancel();
     }
 
