@@ -11,11 +11,10 @@
     <LangVersion>preview</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The Fluent2 theme requires a newer Avalonia than the libraries are built against -->
-    <PackageReference Include="Avalonia" VersionOverride="12.2.0" />
-    <PackageReference Include="Avalonia.Desktop" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent2" />
-    <PackageReference Include="Avalonia.Fonts.Inter" VersionOverride="12.2.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Darp.CommunityToolkit.MvvmValidator" />
     <PackageReference Include="Microsoft.CodeAnalysis.Common" VersionOverride="4.11.0" />

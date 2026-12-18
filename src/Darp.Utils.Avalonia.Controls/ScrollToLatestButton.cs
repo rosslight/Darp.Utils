@@ -24,36 +24,13 @@ using global::Avalonia.VisualTree;
 /// Bringing a row into view or setting the viewer's offset preserves a pause.
 /// Set <see cref="IsFollowing"/> to true to resume programmatically.
 /// </remarks>
-public sealed class ScrollToLatestButton : Button
+public sealed partial class ScrollToLatestButton : Button
 {
     private const double BottomTolerance = 1;
     private int _appendedCount;
-    private int _newItemCount;
     private RoutedEventArgs? _inputFromContent;
     private ScrollBar? _verticalScrollBar;
     private IDisposable? _selectionScrollOverride;
-
-    /// <summary> Defines the <see cref="Target"/> property. </summary>
-    public static readonly StyledProperty<ListBox?> TargetProperty = AvaloniaProperty.Register<
-        ScrollToLatestButton,
-        ListBox?
-    >(nameof(Target));
-
-    /// <summary> Defines the <see cref="IsFollowing"/> property. </summary>
-    public static readonly StyledProperty<bool> IsFollowingProperty = AvaloniaProperty.Register<
-        ScrollToLatestButton,
-        bool
-    >(nameof(IsFollowing), defaultValue: true, defaultBindingMode: BindingMode.TwoWay);
-
-    /// <summary> Defines the <see cref="NewItemCount"/> property. </summary>
-    public static readonly DirectProperty<ScrollToLatestButton, int> NewItemCountProperty =
-        AvaloniaProperty.RegisterDirect<ScrollToLatestButton, int>(nameof(NewItemCount), button => button.NewItemCount);
-
-    /// <summary> Defines the <see cref="Icon"/> property. </summary>
-    public static readonly StyledProperty<object?> IconProperty = AvaloniaProperty.Register<
-        ScrollToLatestButton,
-        object?
-    >(nameof(Icon));
 
     static ScrollToLatestButton()
     {
@@ -61,40 +38,23 @@ public sealed class ScrollToLatestButton : Button
     }
 
     /// <summary> The list or table to follow. Its template must provide a <see cref="ScrollViewer"/>. </summary>
-    public ListBox? Target
-    {
-        get => GetValue(TargetProperty);
-        set => SetValue(TargetProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial ListBox? Target { get; set; }
 
     /// <summary> Whether to follow the bottom of the list. Set to true to jump to the latest row. </summary>
-    public bool IsFollowing
-    {
-        get => GetValue(IsFollowingProperty);
-        set => SetValue(IsFollowingProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = true, DefaultBindingMode = BindingMode.TwoWay)]
+    public partial bool IsFollowing { get; set; }
 
     /// <summary>
     /// Rows appended while paused since the bottom was last visible. A batch that extends
     /// below the viewport counts in full. Resuming, resetting the collection or detaching clears the count.
     /// </summary>
-    public int NewItemCount
-    {
-        get => _newItemCount;
-        private set
-        {
-            bool wasEmpty = _newItemCount == 0;
-            if (SetAndRaise(NewItemCountProperty, ref _newItemCount, value) && wasEmpty != (value == 0))
-                SetCurrentValue(IsVisibleProperty, value > 0);
-        }
-    }
+    [GeneratedDirectProperty]
+    public partial int NewItemCount { get; private set; }
 
     /// <summary> The icon beside the optional label. Set to null to hide the default chevron. </summary>
-    public object? Icon
-    {
-        get => GetValue(IconProperty);
-        set => SetValue(IconProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object? Icon { get; set; }
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -339,7 +299,15 @@ public sealed class ScrollToLatestButton : Button
     private void ClearNewItems()
     {
         _appendedCount = 0;
-        NewItemCount = 0;
+        UpdateNewItemCount();
+    }
+
+    private void UpdateNewItemCount()
+    {
+        bool wasEmpty = NewItemCount == 0;
+        NewItemCount = _appendedCount;
+        if (wasEmpty != (NewItemCount == 0))
+            SetCurrentValue(IsVisibleProperty, NewItemCount > 0);
     }
 
     private void OnLayoutUpdated(object? sender, EventArgs e)
@@ -351,7 +319,7 @@ public sealed class ScrollToLatestButton : Button
 
         if (IsAtBottom(viewer))
             _appendedCount = 0;
-        NewItemCount = _appendedCount;
+        UpdateNewItemCount();
     }
 
     private static bool IsAtBottom(ScrollViewer viewer) =>

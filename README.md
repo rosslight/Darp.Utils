@@ -6,6 +6,8 @@
 This repository bundles all open source c# helper modules of 'rosslight GmbH'.
 To extend, add a new project and test project.
 
+The Avalonia packages, including both Avalonia dialog implementations, require Avalonia 12.2.0 or later.
+
 ## Darp.Utils.Assets
 [![NuGet](https://img.shields.io/nuget/v/Darp.Utils.Assets.svg)](https://www.nuget.org/packages/Darp.Utils.Assets)
 [![Downloads](https://img.shields.io/nuget/dt/Darp.Utils.Assets)](https://www.nuget.org/packages/Darp.Utils.Assets)
