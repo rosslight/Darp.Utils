@@ -41,7 +41,15 @@
         <Setter Property="ToolTip.VerticalOffset" Value="0" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                <!-- Shows the label as tooltip while compact, placed and delayed like the tips of the item -->
+                <Border Name="PART_Root"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        ToolTip.Placement="{TemplateBinding (ToolTip.Placement)}"
+                        ToolTip.HorizontalOffset="{TemplateBinding (ToolTip.HorizontalOffset)}"
+                        ToolTip.VerticalOffset="{TemplateBinding (ToolTip.VerticalOffset)}"
+                        ToolTip.ShowDelay="{TemplateBinding (ToolTip.ShowDelay)}"
+                        ToolTip.BetweenShowDelay="{TemplateBinding (ToolTip.BetweenShowDelay)}">
                     <!-- Hit by the pointer also with themes that lack the brushes of the states below -->
                     <Grid ColumnDefinitions="Auto,*" Background="Transparent">
                         <Viewbox Width="16" Height="16" Margin="12,0"
