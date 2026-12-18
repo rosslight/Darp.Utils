@@ -3,7 +3,7 @@ namespace Darp.Utils.Dialog.Avalonia.Tests;
 using global::Avalonia;
 using Darp.Utils.Dialog.DialogData;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Data;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
@@ -34,30 +34,107 @@ public sealed class ContentDialogTests
     }
 
     [AvaloniaFact]
-    public async Task ShowAsync_WithMarginOnOverlayLayer_ShouldKeepRestOfWindowUsable()
+    public async Task ShowAsync_WithDialogScope_ShouldCoverOnlyScopedContent()
     {
         var clicks = 0;
         var button = new Button { Content = "Outside", VerticalAlignment = VerticalAlignment.Top };
         button.Click += (_, _) => clicks++;
-        Window window = CreateWindow(button);
-        // An app can keep e.g. its title bar usable by moving the overlay layer away from it
-        window.Styles.Add(
-            new Style(x => x.OfType<VisualLayerManager>().Child().OfType<Panel>().Child().OfType<OverlayLayer>())
-            {
-                Setters = { new Setter(Layoutable.MarginProperty, new Thickness(0, 44, 0, 40)) },
-            }
-        );
+        var page = new Button { Content = "Behind" };
+        var scope = new DialogScope { Content = page, Margin = new Thickness(0, 44, 0, 40) };
+        Window window = CreateWindow(new Panel { Children = { button, scope } });
         ContentDialog dialog = CreateDialog("Primary");
         Task<ContentDialogResult> task = Show(dialog, window);
 
         Rect bounds = GetBounds(dialog, window);
         bounds.ShouldBe(new Rect(0, 44, window.ClientSize.Width, window.ClientSize.Height - 84));
         GetBounds(dialog.DialogBox, window).Center.Y.ShouldBe(bounds.Center.Y, tolerance: 1);
+        page.Focus().ShouldBeFalse();
         Click(window, button);
+        button.IsFocused.ShouldBeTrue();
         clicks.ShouldBe(1);
         task.IsCompleted.ShouldBeFalse();
         dialog.Close(ContentDialogResult.None);
         await task;
+    }
+
+    [AvaloniaFact]
+    public async Task RemovingDialogScope_ShouldCloseDialogsAndReturnToWindowScope()
+    {
+        var scope = new DialogScope { Content = new Button() };
+        Window window = CreateWindow(scope);
+        IDialogService service = new AvaloniaDialogService(_ => window).WithDialogRoot<Window>();
+        using DialogAwaitable<string> first = service.CreateContentDialog("First", "Message").ShowAsync();
+        using DialogAwaitable<string> second = service.CreateContentDialog("Second", "Message").ShowAsync();
+        Dispatcher.UIThread.RunJobs();
+        scope.GetVisualDescendants().OfType<ContentDialog>().Count().ShouldBe(2);
+
+        var replacement = new Button();
+        window.Content = replacement;
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+
+        first.IsClosed.ShouldBeTrue();
+        second.IsClosed.ShouldBeTrue();
+        (await first).Result.ShouldBe(ContentDialogResult.None);
+        (await second).Result.ShouldBe(ContentDialogResult.None);
+        using DialogAwaitable<string> next = service.CreateContentDialog("Next", "Message").ShowAsync();
+        Dispatcher.UIThread.RunJobs();
+        replacement.Focus().ShouldBeFalse();
+        Press(window, Key.Escape, PhysicalKey.Escape);
+        next.IsClosed.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task RemovingDialogScope_WhenAwaitResumes_ShouldShowFollowUpInWindow()
+    {
+        Window window = CreateWindow(new DialogScope { Content = new Button() });
+        ContentDialog followUp = CreateDialog("Follow up");
+        Task<ContentDialogResult> flow = ShowDialogs();
+        _ = Show(CreateDialog("Nested"), window);
+
+        window.Content = new Button();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+
+        followUp.PrimaryButton.IsFocused.ShouldBeTrue();
+        Press(window, Key.Escape, PhysicalKey.Escape);
+        flow.IsCompleted.ShouldBeTrue();
+        (await flow).ShouldBe(ContentDialogResult.None);
+
+        async Task<ContentDialogResult> ShowDialogs()
+        {
+            await Show(CreateDialog("First"), window);
+            return await followUp.ShowAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_WhenScopesOverlap_ShouldUseLatestAttachedScopeForEachStack()
+    {
+        var first = new DialogScope { Content = new Button() };
+        var pages = new Panel { Children = { first } };
+        Window window = CreateWindow(pages);
+        ContentDialog lower = CreateDialog("First");
+        _ = Show(lower, window);
+
+        var second = new DialogScope { Content = new Button() };
+        pages.Children.Add(second);
+        ContentDialog nested = CreateDialog("Nested");
+        _ = Show(nested, window);
+        first.IsVisualAncestorOf(nested).ShouldBeTrue();
+        nested.Close(ContentDialogResult.None);
+        lower.Close(ContentDialogResult.None);
+
+        ContentDialog next = CreateDialog("Next");
+        _ = Show(next, window);
+        second.IsVisualAncestorOf(next).ShouldBeTrue();
+        next.Close(ContentDialogResult.None);
+
+        pages.Children.Remove(second);
+        ContentDialog last = CreateDialog("Last");
+        _ = Show(last, window);
+        first.IsVisualAncestorOf(last).ShouldBeTrue();
+        last.Close(ContentDialogResult.None);
     }
 
     [AvaloniaFact]
@@ -195,7 +272,7 @@ public sealed class ContentDialogTests
         ContentDialogButton expected
     )
     {
-        Window window = CreateWindow(new Button());
+        Window window = CreateWindowWithHeader(out _, out _);
         ContentDialog dialog = CreateDialog("Primary", closeText: "Close");
         dialog.PrimaryButton.IsEnabled = false;
         dialog.CloseButton.IsEnabled = false;
@@ -206,6 +283,270 @@ public sealed class ContentDialogTests
         dialog.CloseButton.IsEnabled = true;
         Press(window, Key.Tab, PhysicalKey.Tab, modifiers);
         dialog.GetButton(expected).ShouldNotBeNull().IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void Tab_WhenFocusedButtonIsDisabled_ShouldReachRemainingButton()
+    {
+        Window window = CreateWindow(new Button());
+        ContentDialog dialog = CreateDialog("Primary", closeText: "Close");
+        _ = Show(dialog, window);
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        dialog.PrimaryButton.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        Press(window, Key.Tab, PhysicalKey.Tab);
+
+        dialog.CloseButton.IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void Tab_WhenFocusedContentIsReplaced_ShouldReachNewContent()
+    {
+        Window window = CreateWindow(new Button());
+        var input = new TextBox();
+        ContentDialog dialog = CreateDialog("Primary");
+        dialog.DialogContent = input;
+        _ = Show(dialog, window);
+        input.IsFocused.ShouldBeTrue();
+
+        var replacement = new TextBox();
+        dialog.DialogContent = replacement;
+        Dispatcher.UIThread.RunJobs();
+        Press(window, Key.Tab, PhysicalKey.Tab);
+
+        replacement.IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public async Task Escape_WhenOnlyButtonIsDisabled_ShouldCloseDialogAndRestoreFocus()
+    {
+        var previous = new Button();
+        Window window = CreateWindow(previous);
+        previous.Focus();
+        ContentDialog dialog = CreateDialog("Primary");
+        Task<ContentDialogResult> task = Show(dialog, window);
+
+        dialog.PrimaryButton.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        Press(window, Key.Escape, PhysicalKey.Escape);
+
+        task.IsCompleted.ShouldBeTrue();
+        (await task).ShouldBe(ContentDialogResult.None);
+        previous.IsFocused.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_WhenAnotherWindowIsActivated_ShouldLeaveFocusInThatWindow()
+    {
+        Window window = CreateWindow();
+        ContentDialog dialog = CreateDialog("Primary");
+        _ = Show(dialog, window);
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        Window other = CreateWindow(new Button());
+        other.Activate();
+        Dispatcher.UIThread.RunJobs();
+        other.IsActive.ShouldBeTrue();
+        dialog.IsKeyboardFocusWithin.ShouldBeFalse();
+        other.Close();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(RawInputModifiers.None, ContentDialogButton.Primary)]
+    [InlineData(RawInputModifiers.Shift, ContentDialogButton.Close)]
+    public void Tab_AfterFocusIsCleared_ShouldEnterDialogInTabOrder(
+        RawInputModifiers modifiers,
+        ContentDialogButton expected
+    )
+    {
+        var behind = new Button();
+        Window window = CreateWindow(new StackPanel { Children = { behind, new Button() } });
+        ContentDialog dialog = CreateDialog("Primary", closeText: "Close");
+        _ = Show(dialog, window);
+
+        window.FocusManager.ShouldNotBeNull().Focus(null);
+        Dispatcher.UIThread.RunJobs();
+        Press(window, Key.Tab, PhysicalKey.Tab, modifiers);
+
+        dialog.GetButton(expected).ShouldNotBeNull().IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_WithExplicitTabOrder_ShouldFocusFirstTabStopInContent()
+    {
+        Window window = CreateWindow();
+        var skipped = new TextBox { TabIndex = 0 };
+        KeyboardNavigation.SetIsTabStop(skipped, false);
+        var first = new TextBox { TabIndex = 1 };
+        ContentDialog dialog = CreateDialog("Primary");
+        dialog.DialogContent = new StackPanel
+        {
+            Children =
+            {
+                new TextBox { TabIndex = 0, IsEnabled = false },
+                skipped,
+                new TextBox { TabIndex = 2 },
+                first,
+            },
+        };
+
+        _ = Show(dialog, window);
+
+        first.IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void Focus_OnCoveredControl_ShouldBeRefused()
+    {
+        var clicks = 0;
+        var behind = new Button();
+        behind.Click += (_, _) => clicks++;
+        Window window = CreateWindow(behind);
+        ContentDialog dialog = CreateDialog("Primary");
+        _ = Show(dialog, window);
+
+        behind.Focus().ShouldBeFalse();
+        Press(window, Key.Space, PhysicalKey.Space);
+
+        clicks.ShouldBe(0);
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+        behind.Focus().ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_ShouldLeavePageNavigationBindingsIntact()
+    {
+        var source = new Button { Tag = KeyboardNavigationMode.Contained };
+        var button = new Button();
+        var page = new StackPanel { Children = { button } };
+        page.Bind(KeyboardNavigation.TabNavigationProperty, new Binding("Tag") { Source = source });
+        Window window = CreateWindow(page);
+        ContentDialog dialog = CreateDialog("Primary");
+
+        _ = Show(dialog, window);
+        button.Focus().ShouldBeFalse();
+        KeyboardNavigation.GetTabNavigation(page).ShouldBe(KeyboardNavigationMode.Contained);
+        source.Tag = KeyboardNavigationMode.Cycle;
+        KeyboardNavigation.GetTabNavigation(page).ShouldBe(KeyboardNavigationMode.Cycle);
+
+        dialog.Close(ContentDialogResult.None);
+        KeyboardNavigation.GetTabNavigation(page).ShouldBe(KeyboardNavigationMode.Cycle);
+        button.Focus().ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void ShowAsync_WithDialogScope_ShouldLeaveHeaderFocusable()
+    {
+        Window window = CreateWindowWithHeader(out TextBox search, out Button behind);
+        ContentDialog dialog = CreateDialog("Primary");
+        _ = Show(dialog, window);
+
+        behind.Focus().ShouldBeFalse();
+        Click(window, search);
+        search.IsFocused.ShouldBeTrue();
+        Click(window, new Point(20, 100));
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        Click(window, search);
+        Press(window, Key.Tab, PhysicalKey.Tab);
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        Click(window, search);
+        dialog.Close(ContentDialogResult.None);
+        search.IsFocused.ShouldBeTrue();
+        behind.Focus().ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Close_NestedDialogWhenPreviousFocusIsDisabled_ShouldKeepFocusInDialogBelow()
+    {
+        var behind = new Button();
+        Window window = CreateWindow(behind);
+        behind.Focus();
+        var input = new TextBox();
+        ContentDialog dialog = CreateDialog("Primary");
+        dialog.DialogContent = input;
+        _ = Show(dialog, window);
+        input.IsFocused.ShouldBeTrue();
+        ContentDialog top = CreateDialog("Above");
+        Task<ContentDialogResult> topTask = Show(top, window);
+        top.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        // The dialog below is covered as well
+        dialog.PrimaryButton.Focus().ShouldBeFalse();
+        input.IsEnabled = false;
+        top.Close(ContentDialogResult.None);
+        await topTask;
+
+        dialog.PrimaryButton.IsFocused.ShouldBeTrue();
+        Press(window, Key.Tab, PhysicalKey.Tab);
+        dialog.IsKeyboardFocusWithin.ShouldBeTrue();
+        dialog.Close(ContentDialogResult.None);
+        behind.IsFocused.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public void Close_WhenLowerDialogClosesFirst_ShouldRestoreOriginalFocusAfterLastDialog()
+    {
+        var previous = new Button();
+        Window window = CreateWindow(previous);
+        previous.Focus();
+        ContentDialog lower = CreateDialog("Lower");
+        ContentDialog upper = CreateDialog("Upper");
+        _ = Show(lower, window);
+        _ = Show(upper, window);
+
+        lower.Close(ContentDialogResult.None);
+        upper.PrimaryButton.IsFocused.ShouldBeTrue();
+
+        upper.Close(ContentDialogResult.None);
+        previous.IsFocused.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Close_NestedDialog_ShouldRestoreFocusAndEscapeInDialogBelow()
+    {
+        Window window = CreateWindow(new Button());
+        var input = new TextBox();
+        ContentDialog dialog = CreateDialog("Primary");
+        dialog.DialogContent = input;
+        Task<ContentDialogResult> task = Show(dialog, window);
+        ContentDialog top = CreateDialog("Above");
+        Task<ContentDialogResult> topTask = Show(top, window);
+
+        Press(window, Key.Escape, PhysicalKey.Escape);
+        (await topTask).ShouldBe(ContentDialogResult.None);
+        input.IsFocused.ShouldBeTrue();
+        Press(window, Key.Escape, PhysicalKey.Escape);
+
+        (await task).ShouldBe(ContentDialogResult.None);
+    }
+
+    [AvaloniaFact]
+    public void ComboBox_InDialog_ShouldOpenAndSelectWithKeyboard()
+    {
+        Window window = CreateWindow(new Button());
+        var comboBox = new ComboBox { ItemsSource = new[] { "One", "Two", "Three" }, SelectedIndex = 0 };
+        ContentDialog dialog = CreateDialog("Primary");
+        dialog.DialogContent = comboBox;
+        _ = Show(dialog, window);
+        comboBox.IsFocused.ShouldBeTrue();
+
+        Press(window, Key.F4, PhysicalKey.F4);
+        comboBox.IsDropDownOpen.ShouldBeTrue();
+        Press(window, Key.Down, PhysicalKey.ArrowDown);
+        Press(window, Key.Enter, PhysicalKey.Enter);
+
+        comboBox.IsDropDownOpen.ShouldBeFalse();
+        comboBox.SelectedIndex.ShouldBe(1);
         dialog.Close(ContentDialogResult.None);
     }
 
@@ -367,6 +708,17 @@ public sealed class ContentDialogTests
         dialog.SetButtonText(ContentDialogButton.Secondary, secondaryText);
         dialog.SetButtonText(ContentDialogButton.Close, closeText);
         return dialog;
+    }
+
+    private static Window CreateWindowWithHeader(out TextBox search, out Button behind)
+    {
+        search = new TextBox { Height = 36, VerticalAlignment = VerticalAlignment.Top };
+        behind = new Button();
+        var root = new DockPanel();
+        DockPanel.SetDock(search, Dock.Top);
+        root.Children.Add(search);
+        root.Children.Add(new DialogScope { Content = behind });
+        return CreateWindow(root);
     }
 
     private static Window CreateWindow(Control? content = null)

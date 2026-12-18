@@ -104,6 +104,30 @@ await dialogService.CreateContentDialog("Title", viewModel)
     .ShowAsync();
 ```
 
+`AvaloniaDialogService` covers the window content by default. To keep a header or navigation pane interactive,
+wrap the part of the window that dialogs should cover in one `DialogScope`. The backdrop and keyboard focus
+restrictions apply to the same content. Use the existing dialog service calls in either case.
+
+```xml
+<DockPanel xmlns:darp="https://github.com/rosslight/Darp.Utils">
+    <TextBox DockPanel.Dock="Top" PlaceholderText="Search" />
+    <darp:DialogScope>
+        <ContentControl Content="{Binding CurrentPage}" />
+    </darp:DialogScope>
+</DockPanel>
+```
+
+Tab and Shift+Tab cycle inside the dialog. You can click the search box above to focus it, then press Tab
+to return to the dialog. A scope controls focus and the backdrop. Window hotkeys and separate popup windows
+can still handle input.
+
+The first dialog uses the most recently attached scope in its window. If pages overlap during a transition,
+nested dialogs stay with the first dialog. Removing that scope closes its dialogs. Once the last dialog closes,
+the next dialog picks up the current scope.
+
+**Migration from overlay margins.** An `OverlayLayer` margin alone no longer lets controls in the exposed
+area receive keyboard focus. Replace the margin with a `DialogScope` around the page and keep the header outside it.
+
 Like the WinUI `ContentDialog`, dialogs are limited to 320–548 wide and 184–756 high.
 In `Darp.Utils.Dialog.Avalonia`, wrap tall custom views in a `ScrollViewer` unless they already scroll.
 Style `darp|ContentDialogBox` to change the limits of all dialogs, and add a class to change them for single dialogs:

@@ -7,6 +7,7 @@
              x:ClassModifier="internal"
              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
              FontSize="{DynamicResource ControlContentThemeFontSize}"
+             ClipToBounds="True"
              Focusable="True"
              KeyboardNavigation.IsTabStop="False"
              KeyboardNavigation.TabNavigation="Cycle">
@@ -28,7 +29,7 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <!-- Sizes and brushes are the ones of the WinUI ContentDialog. The smoke covers the window while the dialog is open -->
+    <!-- The backdrop covers the active scope. Sizes and brushes follow the WinUI ContentDialog. -->
     <Panel Background="{DynamicResource SmokeFillColorDefaultBrush}">
         <avalonia:ContentDialogBox Name="DialogBox"
                 HorizontalAlignment="Center"
