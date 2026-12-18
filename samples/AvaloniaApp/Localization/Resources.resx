@@ -216,4 +216,7 @@
   <data name="Scrolling.Clear" xml:space="preserve">
     <value>Clear</value>
   </data>
+  <data name="Navigation.TogglePane" xml:space="preserve">
+    <value>Expand or collapse the navigation</value>
+  </data>
 </root>
