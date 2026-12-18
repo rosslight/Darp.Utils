@@ -1,12 +1,12 @@
 namespace Darp.Utils.Avalonia.Controls;
 
-using System.Diagnostics.CodeAnalysis;
 using global::Avalonia;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Interactivity;
+using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
 
 /// <summary>
@@ -29,8 +29,15 @@ public sealed class NavigationMenuItem : ListBoxItem
         nameof(IsFooter)
     );
 
-    static NavigationMenuItem() =>
+    private ToolTip? _labelTip;
+
+    static NavigationMenuItem()
+    {
+        ToolTip.TipProperty.OverrideMetadata<NavigationMenuItem>(
+            new StyledPropertyMetadata<object?>(coerce: CoerceTip)
+        );
         ToolTip.ToolTipOpeningEvent.AddClassHandler<NavigationMenuItem>((item, e) => item.OnToolTipOpening(e));
+    }
 
     /// <summary> The icon shown left of the label, e.g. a <see cref="PathIcon"/> </summary>
     public object? Icon
@@ -52,15 +59,39 @@ public sealed class NavigationMenuItem : ListBoxItem
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
         if (change.Property == NavigationMenu.IsCompactProperty)
+        {
             PseudoClasses.Set(CompactPseudoClass, change.GetNewValue<bool>());
-        // An open tip would keep showing what it showed before: the label after the menu expanded, or a tip of the app
-        // that was removed. Avalonia does not close a tip that falls back to a tooltip, so the item closes it.
-        if (
-            (change.Property == NavigationMenu.IsCompactProperty || change.Property == ToolTip.TipProperty)
-            && ToolTip.GetTip(this) is NavigationMenuItemToolTip
-            && ToolTip.GetIsOpen(this)
-        )
-            ToolTip.SetIsOpen(this, false);
+            CoerceValue(ToolTip.TipProperty);
+        }
+        else if (change.Property == ToolTip.TipProperty)
+        {
+            OnTipChanged(change.NewValue);
+        }
+    }
+
+    // A tip of the app wins, also null. Without one, a compact item shows its label, and an expanded one has no tip, so
+    // that Avalonia closes the label when the menu expands and shows the tip of an ancestor instead.
+    private static object? CoerceTip(AvaloniaObject sender, object? tip) =>
+        tip
+        ?? (
+            sender is NavigationMenuItem item && item.GetValue(NavigationMenu.IsCompactProperty)
+                ? item._labelTip ??= new ToolTip()
+                : null
+        );
+
+    // Works around two gaps of Avalonia's tooltips, which the label tip coming and going makes likely. Avalonia wraps a
+    // control tip in a new tooltip but leaves it in the tooltip that showed it before, which would give it a second
+    // parent. And it keeps an open tooltip of the app when the tip falls back to the label, which is a tooltip itself.
+    private void OnTipChanged(object? tip)
+    {
+        if (tip is Control { Parent: ToolTip previous } and not ToolTip)
+            previous.Content = null;
+        if (tip != _labelTip || _labelTip is null)
+            return;
+        _labelTip.Content = GetLabelText();
+        // Closing right away could interrupt a tooltip that is opening, e.g. when an opening handler removed the tip
+        if (ToolTip.GetIsOpen(this))
+            Dispatcher.UIThread.Post(() => ToolTip.SetIsOpen(this, false));
     }
 
     /// <summary> The first text of the label, e.g. a string, the text of a text block or of a templated data item </summary>
@@ -72,20 +103,13 @@ public sealed class NavigationMenuItem : ListBoxItem
             .Select(text => text.Inlines?.Text ?? text.Text)
             .FirstOrDefault(text => !string.IsNullOrEmpty(text));
 
-    // The theme gives every item a NavigationMenuItemToolTip at the lowest priority, so that a tip of the app wins, also
-    // one from a style. It shows the label while the menu is compact. The label can change in the meantime, e.g. through
-    // a binding, so its text is taken when the tooltip opens.
+    // The label can change while the menu is compact, e.g. through a binding, so its text is taken when the tip opens
     private void OnToolTipOpening(CancelRoutedEventArgs e)
     {
-        object? appTip = ToolTip.GetTip(this);
-        // Avalonia wraps a control tip of the app in a new tooltip whenever the label was shown in between, but leaves the
-        // control in its previous wrapper, so it would get a second parent
-        if (appTip is Control { Parent: ToolTip previous } and not ToolTip)
-            previous.Content = null;
-        if (appTip is not NavigationMenuItemToolTip tip)
+        if (_labelTip is null || ToolTip.GetTip(this) != _labelTip)
             return;
-        string? label = GetValue(NavigationMenu.IsCompactProperty) ? GetLabelText() : null;
-        tip.Content = label;
+        string? label = GetLabelText();
+        _labelTip.Content = label;
         e.Cancel = string.IsNullOrEmpty(label);
     }
 
@@ -119,19 +143,4 @@ public sealed class NavigationMenuItem : ListBoxItem
             // Only the app can clear the selection
         }
     }
-}
-
-/// <summary> The tooltip of a <see cref="NavigationMenuItem"/>, which shows its label while the menu is compact </summary>
-/// <remarks>
-/// A tooltip itself, not its content: Avalonia wraps other tips in a new tooltip whenever the tip changes, which would
-/// give the same content a second parent.
-/// </remarks>
-[SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Created by the template"
-)]
-internal sealed class NavigationMenuItemToolTip : ToolTip
-{
-    protected override Type StyleKeyOverride => typeof(ToolTip);
 }

@@ -401,6 +401,57 @@ public sealed class NavigationMenuTests
         OpenToolTip(window, item).ShouldBe("Not available offline");
     }
 
+    [AvaloniaFact]
+    public void ToolTipOfTheApp_ShouldBeChangeableWhileTheLabelIsOpen()
+    {
+        var offline = new TextBlock { Text = "Not available offline" };
+        var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = offline };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { item },
+        };
+        Window window = Show(menu);
+        OpenToolTip(window, item).ShouldBe("Not available offline");
+        item.ClearValue(ToolTip.TipProperty);
+        ToolTip.SetShowDelay(item, 0);
+        Hover(window, item);
+        ToolTip.GetIsOpen(item).ShouldBeTrue();
+
+        ToolTip.SetTip(item, offline);
+        Dispatcher.UIThread.RunJobs();
+        item.ClearValue(ToolTip.TipProperty);
+        Dispatcher.UIThread.RunJobs();
+
+        ToolTip.GetIsOpen(item).ShouldBeFalse("a removed tip of the app does not stay open");
+        Leave(window);
+        OpenToolTip(window, item).ShouldBe("Reports");
+    }
+
+    [AvaloniaFact]
+    public void EmptyTipOfTheApp_ShouldLeaveTheLabel_AndExpandedItemsTheTipOfTheMenu()
+    {
+        var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = null };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { item },
+            [ToolTip.TipProperty] = "Pages",
+            [ToolTip.ShowDelayProperty] = 0,
+        };
+        Window window = Show(menu);
+
+        OpenToolTip(window, item).ShouldBe("Reports", "a tip of null, e.g. from a binding, leaves the label");
+
+        menu.IsCompact = false;
+        window.UpdateLayout();
+        Hover(window, item);
+
+        ToolTip.GetIsOpen(menu).ShouldBeTrue("an expanded item has no tip of its own");
+    }
+
     // E.g. a shortcut opens the pane while the pointer rests on an item
     [AvaloniaFact]
     public void ExpandingTheMenu_ShouldCloseTheOpenLabelTip()
@@ -518,11 +569,16 @@ public sealed class NavigationMenuTests
     }
 
     /// <summary> Hovers the item and returns the text of the tooltip that opens, or null when none opens </summary>
+    private static void Hover(Window window, Control control)
+    {
+        window.MouseMove(Center(window, control));
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static object? OpenToolTip(Window window, NavigationMenuItem item)
     {
         ToolTip.SetShowDelay(item, 0);
-        window.MouseMove(Center(window, item));
-        Dispatcher.UIThread.RunJobs();
+        Hover(window, item);
         object? tip = ToolTip.GetIsOpen(item)
             ? ToolTip.GetTip(item) switch
             {
@@ -532,9 +588,14 @@ public sealed class NavigationMenuTests
             : null;
         if (tip is TextBlock text)
             tip = text.Text;
+        Leave(window);
+        return tip;
+    }
+
+    private static void Leave(Window window)
+    {
         window.MouseMove(new Point(window.Bounds.Width - 1, window.Bounds.Height - 1));
         Dispatcher.UIThread.RunJobs();
-        return tip;
     }
 
     private static string? NameOf(Control item) => ControlAutomationPeer.CreatePeerForElement(item).GetName();

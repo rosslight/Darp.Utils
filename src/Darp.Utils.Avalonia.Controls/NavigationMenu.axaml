@@ -39,12 +39,6 @@
         <!-- Next to the item. The default offset is meant for tips that follow the pointer -->
         <Setter Property="ToolTip.Placement" Value="Right" />
         <Setter Property="ToolTip.VerticalOffset" Value="0" />
-        <!-- Shows the label while the menu is compact. Set without a trigger, so that a tip of the app wins, also one from a style -->
-        <Setter Property="ToolTip.Tip">
-            <Template>
-                <controls:NavigationMenuItemToolTip />
-            </Template>
-        </Setter>
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
