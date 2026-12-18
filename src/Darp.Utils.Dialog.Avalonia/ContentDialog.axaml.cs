@@ -133,11 +133,10 @@ internal sealed partial class ContentDialog : UserControl
             ButtonClick?.Invoke(button);
     }
 
-    // Prefer content, then the default button, then any available button. The dialog itself can handle Escape.
     internal IInputElement GetInitialFocus() =>
         FocusManager.FindFirstFocusableElement(ContentHost)
-        ?? new[] { GetButton(DefaultButton), PrimaryButton, SecondaryButton, CloseButton }.FirstOrDefault(button =>
-            button is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true }
+        ?? new[] { GetButton(DefaultButton), PrimaryButton, SecondaryButton, CloseButton }.FirstOrDefault(
+            ContentDialogHost.CanFocus
         )
         ?? (IInputElement)this;
 

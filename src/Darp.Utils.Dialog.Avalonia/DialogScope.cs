@@ -3,10 +3,8 @@ namespace Darp.Utils.Dialog.Avalonia;
 using System.Runtime.CompilerServices;
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.Presenters;
 using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Templates;
-using global::Avalonia.Data;
 
 /// <summary>
 /// Limits the backdrop and keyboard focus restrictions of <see cref="AvaloniaDialogService"/> to this content.
@@ -19,30 +17,7 @@ public sealed class DialogScope : ContentControl
     private static readonly ConditionalWeakTable<TopLevel, List<DialogScope>> Scopes = new();
     private List<DialogScope>? _windowScopes;
 
-    static DialogScope()
-    {
-        TemplateProperty.OverrideDefaultValue<DialogScope>(
-            new FuncControlTemplate<DialogScope>(
-                (_, names) =>
-                    new VisualLayerManager
-                    {
-                        EnableOverlayLayer = true,
-                        EnableAdornerLayer = false,
-                        Child = new ContentPresenter
-                        {
-                            Name = "PART_ContentPresenter",
-                            [~ContentProperty] = new TemplateBinding(ContentProperty),
-                            [~ContentTemplateProperty] = new TemplateBinding(ContentTemplateProperty),
-                            [~HorizontalContentAlignmentProperty] = new TemplateBinding(
-                                HorizontalContentAlignmentProperty
-                            ),
-                            [~VerticalContentAlignmentProperty] = new TemplateBinding(VerticalContentAlignmentProperty),
-                            [~PaddingProperty] = new TemplateBinding(PaddingProperty),
-                        }.RegisterInNameScope(names),
-                    }
-            )
-        );
-    }
+    static DialogScope() => TemplateProperty.OverrideDefaultValue<DialogScope>(new ScopeTemplate());
 
     internal static ContentControl GetRoot(TopLevel topLevel) =>
         Scopes.TryGetValue(topLevel, out List<DialogScope>? scopes) && scopes.Count > 0 ? scopes[^1] : topLevel;
@@ -64,5 +39,24 @@ public sealed class DialogScope : ContentControl
         _windowScopes?.Remove(this);
         _windowScopes = null;
         base.OnDetachedFromVisualTree(e);
+    }
+
+    // Keep ContentControl's presenter, bindings and name scope. Only add the local overlay.
+    private sealed class ScopeTemplate : IControlTemplate
+    {
+        public TemplateResult<Control>? Build(TemplatedControl param)
+        {
+            var template = TemplateProperty.GetDefaultValue(typeof(ContentControl));
+            if (template?.Build(param) is not { } content)
+                return null;
+
+            var layers = new VisualLayerManager
+            {
+                EnableOverlayLayer = true,
+                EnableAdornerLayer = false,
+                Child = content.Result,
+            };
+            return new TemplateResult<Control>(layers, content.NameScope);
+        }
     }
 }

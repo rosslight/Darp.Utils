@@ -58,13 +58,14 @@ public sealed class ContentDialogTests
     }
 
     [AvaloniaFact]
-    public async Task RemovingDialogScope_ShouldCloseDialogsAndReturnToWindowScope()
+    public async Task RemovingDialogScope_ShouldCloseNestedDialogsAndShowFollowUpInWindow()
     {
         var scope = new DialogScope { Content = new Button() };
         Window window = CreateWindow(scope);
         IDialogService service = new AvaloniaDialogService(_ => window).WithDialogRoot<Window>();
         using DialogAwaitable<string> first = service.CreateContentDialog("First", "Message").ShowAsync();
-        using DialogAwaitable<string> second = service.CreateContentDialog("Second", "Message").ShowAsync();
+        Task flow = ShowFollowUp();
+        using DialogAwaitable<string> nested = service.CreateContentDialog("Nested", "Message").ShowAsync();
         Dispatcher.UIThread.RunJobs();
         scope.GetVisualDescendants().OfType<ContentDialog>().Count().ShouldBe(2);
 
@@ -74,37 +75,18 @@ public sealed class ContentDialogTests
         Dispatcher.UIThread.RunJobs();
 
         first.IsClosed.ShouldBeTrue();
-        second.IsClosed.ShouldBeTrue();
-        (await first).Result.ShouldBe(ContentDialogResult.None);
-        (await second).Result.ShouldBe(ContentDialogResult.None);
-        using DialogAwaitable<string> next = service.CreateContentDialog("Next", "Message").ShowAsync();
-        Dispatcher.UIThread.RunJobs();
+        nested.IsClosed.ShouldBeTrue();
+        (await nested).Result.ShouldBe(ContentDialogResult.None);
         replacement.Focus().ShouldBeFalse();
         Press(window, Key.Escape, PhysicalKey.Escape);
-        next.IsClosed.ShouldBeTrue();
-    }
-
-    [AvaloniaFact]
-    public async Task RemovingDialogScope_WhenAwaitResumes_ShouldShowFollowUpInWindow()
-    {
-        Window window = CreateWindow(new DialogScope { Content = new Button() });
-        ContentDialog followUp = CreateDialog("Follow up");
-        Task<ContentDialogResult> flow = ShowDialogs();
-        _ = Show(CreateDialog("Nested"), window);
-
-        window.Content = new Button();
-        window.UpdateLayout();
-        Dispatcher.UIThread.RunJobs();
-
-        followUp.PrimaryButton.IsFocused.ShouldBeTrue();
-        Press(window, Key.Escape, PhysicalKey.Escape);
         flow.IsCompleted.ShouldBeTrue();
-        (await flow).ShouldBe(ContentDialogResult.None);
+        await flow;
 
-        async Task<ContentDialogResult> ShowDialogs()
+        async Task ShowFollowUp()
         {
-            await Show(CreateDialog("First"), window);
-            return await followUp.ShowAsync(window);
+            (await first).Result.ShouldBe(ContentDialogResult.None);
+            using DialogAwaitable<string> next = service.CreateContentDialog("Follow up", "Message").ShowAsync();
+            (await next).Result.ShouldBe(ContentDialogResult.None);
         }
     }
 

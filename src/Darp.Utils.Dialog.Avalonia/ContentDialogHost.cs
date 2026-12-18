@@ -33,7 +33,8 @@ internal sealed class ContentDialogHost
         topLevel.AddHandler(InputElement.GettingFocusEvent, OnGettingFocus, handledEventsToo: true);
     }
 
-    private ContentDialog? ActiveDialog => _dialogs.Count > 0 ? _dialogs[^1].Dialog : null;
+    private ContentDialog? ActiveDialog => _dialogs.LastOrDefault()?.Dialog;
+    private IInputElement? FocusedElement => _topLevel.FocusManager?.GetFocusedElement();
 
     public static ContentDialogHost GetOrCreate(TopLevel? topLevel)
     {
@@ -51,7 +52,7 @@ internal sealed class ContentDialogHost
 
     public Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
     {
-        var entry = new Entry(dialog, _topLevel.FocusManager?.GetFocusedElement());
+        var entry = new Entry(dialog, FocusedElement);
         _dialogs.Add(entry);
         dialog.Loaded += OnDialogLoaded;
         dialog.PropertyChanged += OnDialogPropertyChanged;
@@ -64,9 +65,7 @@ internal sealed class ContentDialogHost
         int index = _dialogs.FindIndex(entry => entry.Dialog == dialog);
         Entry entry = _dialogs[index];
         bool restore =
-            !_isDetached
-            && dialog == ActiveDialog
-            && (dialog.IsKeyboardFocusWithin || _topLevel.FocusManager?.GetFocusedElement() is null);
+            !_isDetached && dialog == ActiveDialog && (dialog.IsKeyboardFocusWithin || FocusedElement is null);
         _dialogs.RemoveAt(index);
         // If a lower dialog closes first, the one above inherits its return target.
         if (index < _dialogs.Count)
@@ -117,17 +116,17 @@ internal sealed class ContentDialogHost
 
         // A detached child cannot bubble LostFocus. Avalonia still reports the old focus here.
         // Leave deliberate focus changes, including activation of another window, alone.
-        if (_topLevel.FocusManager?.GetFocusedElement() is InputElement previous && !CanFocus(previous))
+        if (FocusedElement is InputElement previous && !CanFocus(previous))
             _topLevel.Dispatcher.Post(RestoreFocusIfMissing);
     }
 
-    private static bool CanFocus(InputElement element) =>
+    internal static bool CanFocus(InputElement? element) =>
         element is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true }
         && element.IsAttachedToVisualTree();
 
     private void RestoreFocusIfMissing()
     {
-        if (_topLevel is not Window { IsActive: false } && _topLevel.FocusManager?.GetFocusedElement() is null)
+        if (_topLevel is not Window { IsActive: false } && FocusedElement is null)
             ActiveDialog?.Focus();
     }
 
@@ -143,16 +142,19 @@ internal sealed class ContentDialogHost
                 e.TryCancel();
             else
                 e.TrySetNewFocusedElement(dialog.GetInitialFocus());
+            return;
         }
-        else if (IsBlocked(target, dialog))
-        {
-            // Tab from a free header or an empty focus slot can land on the page behind the dialog.
-            if (
-                e.NavigationMethod != NavigationMethod.Tab
-                || !e.TrySetNewFocusedElement(dialog.FindTabStop(e.KeyModifiers) ?? dialog)
-            )
-                e.TryCancel();
-        }
+
+        if (!IsBlocked(target, dialog))
+            return;
+
+        // Redirect Tab into the dialog. Refuse all other attempts to focus the covered page.
+        if (
+            e.NavigationMethod == NavigationMethod.Tab
+            && e.TrySetNewFocusedElement(dialog.FindTabStop(e.KeyModifiers) ?? dialog)
+        )
+            return;
+        e.TryCancel();
     }
 
     private bool IsBlocked(Visual target, ContentDialog active)
