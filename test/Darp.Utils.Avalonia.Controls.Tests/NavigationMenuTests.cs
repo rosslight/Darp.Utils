@@ -378,7 +378,49 @@ public sealed class NavigationMenuTests
         OpenToolTip(window, later).ShouldBe("Not available offline");
         later.ClearValue(ToolTip.TipProperty);
         OpenToolTip(window, later).ShouldBe("Dialogs", "the label comes back once the tip of the app is removed");
-        window.UpdateLayout();
+    }
+
+    [AvaloniaFact]
+    public void ControlTipOfTheApp_ShouldShowAgainAfterTheLabel()
+    {
+        var offline = new TextBlock { Text = "Not available offline" };
+        var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = offline };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { item },
+        };
+        Window window = Show(menu);
+
+        OpenToolTip(window, item).ShouldBe("Not available offline");
+        item.ClearValue(ToolTip.TipProperty);
+        OpenToolTip(window, item).ShouldBe("Reports");
+        ToolTip.SetTip(item, offline);
+
+        OpenToolTip(window, item).ShouldBe("Not available offline");
+    }
+
+    // E.g. a shortcut opens the pane while the pointer rests on an item
+    [AvaloniaFact]
+    public void ExpandingTheMenu_ShouldCloseTheOpenLabelTip()
+    {
+        var item = new NavigationMenuItem { Content = "Home" };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { item },
+        };
+        Window window = Show(menu);
+        ToolTip.SetShowDelay(item, 0);
+        window.MouseMove(Center(window, item));
+        Dispatcher.UIThread.RunJobs();
+        ToolTip.GetIsOpen(item).ShouldBeTrue();
+
+        menu.IsCompact = false;
+
+        ToolTip.GetIsOpen(item).ShouldBeFalse();
     }
 
     [AvaloniaFact]
@@ -443,6 +485,10 @@ public sealed class NavigationMenuTests
         selection.RemoveFromSelection();
         menu.SelectedItem.ShouldBeSameAs(item);
         invoked.ShouldBe(2);
+
+        item.IsEnabled = false;
+        Should.Throw<ElementNotEnabledException>(() => selection.Select());
+        invoked.ShouldBe(2);
     }
 
     private static Point Center(Visual relativeTo, Visual item) =>
@@ -484,6 +530,8 @@ public sealed class NavigationMenuTests
                 var content => content,
             }
             : null;
+        if (tip is TextBlock text)
+            tip = text.Text;
         window.MouseMove(new Point(window.Bounds.Width - 1, window.Bounds.Height - 1));
         Dispatcher.UIThread.RunJobs();
         return tip;
