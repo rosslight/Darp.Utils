@@ -23,6 +23,7 @@
     <PackageVersion Include="FluentAssertions" Version="[7.1.0]" />
     <PackageVersion Include="FluentAssertions.Reactive" Version="0.2.0" />
     <PackageVersion Include="FluentAvaloniaUI" Version="3.0.0" />
+    <PackageVersion Include="FluentIcons.Avalonia" Version="2.1.345" />
     <PackageVersion Include="Glob" Version="1.1.9" />
     <PackageVersion Include="MessagePipe" Version="1.8.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis" Version="4.11.0" />
