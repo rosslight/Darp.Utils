@@ -61,21 +61,24 @@ public sealed partial class SettingsViewModel : ViewModelBase
 }
 
 /// <summary> An option to select. Its name follows the language </summary>
-public sealed class SettingOption<T> : ObservableObject
+public abstract class SettingOption : ObservableObject
 {
     private readonly Func<string> _getName;
 
-    public SettingOption(T value, Func<string> getName)
+    protected SettingOption(Func<string> getName)
     {
-        Value = value;
         _getName = getName;
         Resources.Default.CultureChanged += (_, _) => OnPropertyChanged(nameof(Name));
     }
-
-    public T Value { get; }
 
     public string Name => _getName();
 
     // Screen readers announce the selected item as text
     public override string ToString() => Name;
+}
+
+/// <summary> An option to select and the value it stands for </summary>
+public sealed class SettingOption<T>(T value, Func<string> getName) : SettingOption(getName)
+{
+    public T Value { get; } = value;
 }
