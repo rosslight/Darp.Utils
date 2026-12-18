@@ -402,7 +402,7 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
-    public void ToolTipOfTheApp_ShouldBeChangeableWhileTheLabelIsOpen()
+    public void OpenToolTip_ShouldFollowTheTipOfTheApp()
     {
         var offline = new TextBlock { Text = "Not available offline" };
         var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = offline };
@@ -414,19 +414,80 @@ public sealed class NavigationMenuTests
         };
         Window window = Show(menu);
         OpenToolTip(window, item).ShouldBe("Not available offline");
-        item.ClearValue(ToolTip.TipProperty);
-        ToolTip.SetShowDelay(item, 0);
         Hover(window, item);
-        ToolTip.GetIsOpen(item).ShouldBeTrue();
 
+        item.ClearValue(ToolTip.TipProperty);
+        Dispatcher.UIThread.RunJobs();
+        ShownToolTip(item).ShouldBe("Reports", "the label takes the place of a removed tip of the app");
         ToolTip.SetTip(item, offline);
         Dispatcher.UIThread.RunJobs();
+        ShownToolTip(item).ShouldBe("Not available offline");
         item.ClearValue(ToolTip.TipProperty);
         Dispatcher.UIThread.RunJobs();
+        ShownToolTip(item).ShouldBe("Reports", "the label also takes the place of a tip shown in the label tooltip");
 
-        ToolTip.GetIsOpen(item).ShouldBeFalse("a removed tip of the app does not stay open");
-        Leave(window);
+        ToolTip.SetTip(item, offline);
+        item.ClearValue(ToolTip.TipProperty);
+        ToolTip.SetIsOpen(item, false);
+        ToolTip.SetIsOpen(item, true);
+        Dispatcher.UIThread.RunJobs();
+        ShownToolTip(item).ShouldBe("Reports", "the app opened the tooltip itself");
+    }
+
+    [AvaloniaFact]
+    public void RemovedToolTipOfTheApp_ShouldStayRemoved_WhenTheMenuExpands()
+    {
+        var local = new NavigationMenuItem { Content = "Settings", [ToolTip.TipProperty] = "Not available offline" };
+        var styled = new NavigationMenuItem { Content = "Reports", Classes = { "offline" } };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { local, styled },
+            Styles =
+            {
+                new Style(x => x.OfType<NavigationMenuItem>().Class("offline"))
+                {
+                    Setters = { new Setter(ToolTip.TipProperty, "Not available offline") },
+                },
+            },
+        };
+        Window window = Show(menu);
+        local.ClearValue(ToolTip.TipProperty);
+        styled.Classes.Remove("offline");
+
+        foreach (bool isCompact in (bool[])[false, true])
+        {
+            menu.IsCompact = isCompact;
+            window.UpdateLayout();
+
+            OpenToolTip(window, local).ShouldBe(isCompact ? "Settings" : null, $"local tip, compact: {isCompact}");
+            OpenToolTip(window, styled).ShouldBe(isCompact ? "Reports" : null, $"styled tip, compact: {isCompact}");
+        }
+    }
+
+    [AvaloniaFact]
+    public void ToolTipInstanceOfTheApp_ShouldKeepItsContent_WhenTheContentWasTheTipInBetween()
+    {
+        var offline = new TextBlock { Text = "Not available offline" };
+        var toolTip = new ToolTip { Content = offline };
+        var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = toolTip };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { item },
+        };
+        Window window = Show(menu);
+
+        OpenToolTip(window, item).ShouldBe("Not available offline");
+        item.ClearValue(ToolTip.TipProperty);
         OpenToolTip(window, item).ShouldBe("Reports");
+        ToolTip.SetTip(item, offline);
+        OpenToolTip(window, item).ShouldBe("Not available offline");
+        ToolTip.SetTip(item, toolTip);
+
+        OpenToolTip(window, item).ShouldBe("Not available offline");
     }
 
     [AvaloniaFact]
@@ -505,8 +566,14 @@ public sealed class NavigationMenuTests
                 (page, _) => new StackPanel { Children = { new TextBlock { Text = page.Title } } }
             ),
         };
-        Show(new StackPanel { Children = { menu, dataMenu } });
+        var keyMenu = new NavigationMenu
+        {
+            ItemsSource = new[] { "settings_title" },
+            ItemTemplate = new FuncDataTemplate<string>((_, _) => new TextBlock { Text = "Settings" }),
+        };
+        Show(new StackPanel { Children = { menu, dataMenu, keyMenu } });
         var templated = dataMenu.ContainerFromIndex(0).ShouldBeOfType<NavigationMenuItem>();
+        var templatedKey = keyMenu.ContainerFromIndex(0).ShouldBeOfType<NavigationMenuItem>();
 
         NameOf(explicitName).ShouldBe("Start");
         NameOf(text).ShouldBe("Home");
@@ -514,6 +581,7 @@ public sealed class NavigationMenuTests
         NameOf(panel).ShouldBe("Inbox");
         NameOf(inlines).ShouldBe("Drafts");
         NameOf(templated).ShouldBe("Dialogs");
+        NameOf(templatedKey).ShouldBe("Settings", "a templated string is named after what the template shows");
     }
 
     [AvaloniaFact]
@@ -568,28 +636,31 @@ public sealed class NavigationMenuTests
         window.MouseUp(releaseAt ?? point, button, modifiers);
     }
 
-    /// <summary> Hovers the item and returns the text of the tooltip that opens, or null when none opens </summary>
     private static void Hover(Window window, Control control)
     {
         window.MouseMove(Center(window, control));
         Dispatcher.UIThread.RunJobs();
     }
 
+    /// <summary> Hovers the item and returns the text of the tooltip that opens, or null when none opens </summary>
     private static object? OpenToolTip(Window window, NavigationMenuItem item)
     {
         ToolTip.SetShowDelay(item, 0);
         Hover(window, item);
-        object? tip = ToolTip.GetIsOpen(item)
-            ? ToolTip.GetTip(item) switch
-            {
-                ToolTip toolTip => toolTip.Content,
-                var content => content,
-            }
-            : null;
-        if (tip is TextBlock text)
-            tip = text.Text;
+        object? tip = ShownToolTip(item);
         Leave(window);
         return tip;
+    }
+
+    /// <summary> The text of the tooltip the item shows, or null when it shows none </summary>
+    private static object? ShownToolTip(NavigationMenuItem item)
+    {
+        if (!ToolTip.GetIsOpen(item))
+            return null;
+        object? tip = ToolTip.GetTip(item);
+        if (tip is ToolTip toolTip)
+            tip = toolTip.IsAttachedToVisualTree() ? toolTip.Content : null;
+        return tip is TextBlock text ? text.Text : tip;
     }
 
     private static void Leave(Window window)

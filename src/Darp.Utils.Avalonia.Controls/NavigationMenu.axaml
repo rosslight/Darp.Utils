@@ -42,7 +42,8 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
-                    <Grid ColumnDefinitions="Auto,*">
+                    <!-- Hit by the pointer also with themes that lack the brushes of the states below -->
+                    <Grid ColumnDefinitions="Auto,*" Background="Transparent">
                         <Viewbox Width="16" Height="16" Margin="12,0"
                                  IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <ContentPresenter Content="{TemplateBinding Icon}" />

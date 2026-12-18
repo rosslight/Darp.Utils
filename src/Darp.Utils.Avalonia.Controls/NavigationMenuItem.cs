@@ -5,6 +5,7 @@ using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Metadata;
+using global::Avalonia.Data;
 using global::Avalonia.Interactivity;
 using global::Avalonia.Threading;
 using global::Avalonia.VisualTree;
@@ -30,6 +31,8 @@ public sealed class NavigationMenuItem : ListBoxItem
     );
 
     private ToolTip? _labelTip;
+    private (ToolTip Holder, Control Tip)? _takenTip;
+    private int _openings;
 
     static NavigationMenuItem()
     {
@@ -61,7 +64,12 @@ public sealed class NavigationMenuItem : ListBoxItem
         if (change.Property == NavigationMenu.IsCompactProperty)
         {
             PseudoClasses.Set(CompactPseudoClass, change.GetNewValue<bool>());
-            CoerceValue(ToolTip.TipProperty);
+            // Once the app removed all its tips, Avalonia would coerce the last one again. Setting and removing a value
+            // makes it forget that tip
+            if (GetBaseValue(ToolTip.TipProperty).HasValue)
+                CoerceValue(ToolTip.TipProperty);
+            else
+                SetValue(ToolTip.TipProperty, null, BindingPriority.Template)?.Dispose();
         }
         else if (change.Property == ToolTip.TipProperty)
         {
@@ -79,38 +87,61 @@ public sealed class NavigationMenuItem : ListBoxItem
                 : null
         );
 
-    // Works around two gaps of Avalonia's tooltips, which the label tip coming and going makes likely. Avalonia wraps a
-    // control tip in a new tooltip but leaves it in the tooltip that showed it before, which would give it a second
-    // parent. And it keeps an open tooltip of the app when the tip falls back to the label, which is a tooltip itself.
+    // Works around two gaps of Avalonia's tooltips, which the label tip coming and going makes likely.
+    // Avalonia shows a control tip in a new tooltip unless the last one held it, but leaves it in the tooltip that held it,
+    // which would give it a second parent. So the control leaves that tooltip, and goes back once the app sets it again.
+    // And Avalonia keeps an open tooltip when the tip changes to a tooltip, like the label. So the label is reopened.
     private void OnTipChanged(object? tip)
     {
-        if (tip is Control { Parent: ToolTip previous } and not ToolTip)
-            previous.Content = null;
+        if (tip is Control { Parent: ToolTip holder } control and not ToolTip)
+        {
+            holder.Content = null;
+            _takenTip = holder == _labelTip ? null : (holder, control);
+        }
+        else if (tip is ToolTip { Content: null } emptied && _takenTip is { } taken && taken.Holder == emptied)
+        {
+            _takenTip = null;
+            if (taken.Tip.Parent is ToolTip current)
+                current.Content = null;
+            if (taken.Tip.Parent is null)
+                emptied.Content = taken.Tip;
+        }
         if (tip != _labelTip || _labelTip is null)
             return;
         _labelTip.Content = GetLabelText();
-        // Closing right away could interrupt a tooltip that is opening, e.g. when an opening handler removed the tip
-        if (ToolTip.GetIsOpen(this))
-            Dispatcher.UIThread.Post(() => ToolTip.SetIsOpen(this, false));
+        if (!ToolTip.GetIsOpen(this))
+            return;
+        // Not right away, which could interrupt a tooltip that is opening, e.g. when an opening handler removed the tip.
+        // A tooltip that opened in the meantime shows the label already
+        int openings = _openings;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (openings != _openings || !ToolTip.GetIsOpen(this))
+                return;
+            ToolTip.SetIsOpen(this, false);
+            ToolTip.SetIsOpen(this, true);
+        });
     }
 
-    /// <summary> The first text of the label, e.g. a string, the text of a text block or of a templated data item </summary>
+    /// <summary> The first text of the label, e.g. of a string, a text block or a templated data item </summary>
     private string? GetLabelText() =>
-        Content as string
-        ?? Presenter
+        Presenter
             ?.GetVisualDescendants()
             .OfType<TextBlock>()
             .Select(text => text.Inlines?.Text ?? text.Text)
-            .FirstOrDefault(text => !string.IsNullOrEmpty(text));
+            .FirstOrDefault(text => !string.IsNullOrEmpty(text))
+        ?? Content as string;
 
     // The label can change while the menu is compact, e.g. through a binding, so its text is taken when the tip opens
     private void OnToolTipOpening(CancelRoutedEventArgs e)
     {
+        _openings++;
         if (_labelTip is null || ToolTip.GetTip(this) != _labelTip)
             return;
         string? label = GetLabelText();
         _labelTip.Content = label;
-        e.Cancel = string.IsNullOrEmpty(label);
+        if (string.IsNullOrEmpty(label))
+            e.Cancel = true;
     }
 
     /// <inheritdoc/>
