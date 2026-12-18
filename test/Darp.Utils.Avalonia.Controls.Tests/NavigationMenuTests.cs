@@ -7,6 +7,7 @@ using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Documents;
 using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives.PopupPositioning;
 using global::Avalonia.Controls.Templates;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
@@ -321,11 +322,17 @@ public sealed class NavigationMenuTests
         var laterText = new NavigationMenuItem { Content = label };
         var noText = new NavigationMenuItem { Content = new Border() };
         var disabled = new NavigationMenuItem { Content = "Database", IsEnabled = false };
+        var disabledWithTip = new NavigationMenuItem
+        {
+            Content = "Reports",
+            IsEnabled = false,
+            [ToolTip.TipProperty] = "Not available offline",
+        };
         var menu = new NavigationMenu
         {
             Width = 48,
             IsCompact = true,
-            Items = { text, laterText, noText, disabled },
+            Items = { text, laterText, noText, disabled, disabledWithTip },
         };
         Window window = Show(menu);
         label.Text = "Settings";
@@ -335,11 +342,34 @@ public sealed class NavigationMenuTests
         OpenToolTip(window, laterText).ShouldBe("Settings");
         OpenToolTip(window, noText).ShouldBeNull("content without text has no tooltip");
         OpenToolTip(window, disabled).ShouldBe("Database", "a disabled item is still labeled");
+        OpenToolTip(window, disabledWithTip).ShouldBeNull("a tip of the app shows like on any disabled control");
 
         menu.IsCompact = false;
         window.UpdateLayout();
 
         OpenToolTip(window, text).ShouldBeNull("the expanded menu shows the label itself");
+    }
+
+    [AvaloniaFact]
+    public void CompactMenu_ShouldPlaceTheLabelLikeTheTipsOfTheItem()
+    {
+        int placed = 0;
+        var item = new NavigationMenuItem
+        {
+            Content = "Home",
+            [ToolTip.PlacementProperty] = PlacementMode.Custom,
+            [ToolTip.CustomPopupPlacementCallbackProperty] = new CustomPopupPlacementCallback(_ => placed++),
+        };
+        var menu = new NavigationMenu
+        {
+            Width = 48,
+            IsCompact = true,
+            Items = { item },
+        };
+        Window window = Show(menu);
+
+        OpenToolTip(window, item).ShouldBe("Home");
+        placed.ShouldBe(1);
     }
 
     [AvaloniaFact]
@@ -663,7 +693,7 @@ public sealed class NavigationMenuTests
             return null;
         object? tip = ToolTip.GetTip(owner);
         if (tip is ToolTip toolTip)
-            tip = toolTip.IsAttachedToVisualTree() ? toolTip.Content : null;
+            tip = toolTip.IsAttachedToVisualTree() ? toolTip.Content ?? "(empty tooltip)" : null;
         return tip is TextBlock text ? text.Text : tip;
     }
 

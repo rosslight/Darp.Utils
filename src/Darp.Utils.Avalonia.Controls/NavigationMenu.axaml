@@ -48,6 +48,7 @@
                         ToolTip.Placement="{TemplateBinding (ToolTip.Placement)}"
                         ToolTip.HorizontalOffset="{TemplateBinding (ToolTip.HorizontalOffset)}"
                         ToolTip.VerticalOffset="{TemplateBinding (ToolTip.VerticalOffset)}"
+                        ToolTip.CustomPopupPlacementCallback="{TemplateBinding (ToolTip.CustomPopupPlacementCallback)}"
                         ToolTip.ShowDelay="{TemplateBinding (ToolTip.ShowDelay)}"
                         ToolTip.BetweenShowDelay="{TemplateBinding (ToolTip.BetweenShowDelay)}">
                     <!-- Hit by the pointer also with themes that lack the brushes of the states below -->
@@ -77,8 +78,9 @@
         <Style Selector="^:disabled">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
         </Style>
-        <!-- A compact menu shows only the icons, with the labels as tooltips, also of disabled items -->
-        <Style Selector="^:compact">
+        <!-- A compact menu shows only the icons, with the labels as tooltips, also of disabled items. Not set on the item,
+             whose tip of the app shows like on any other control -->
+        <Style Selector="^:compact /template/ Border#PART_Root">
             <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
         </Style>
         <!-- Without width and transparent, but not invisible: the label still builds its content, which names the item -->

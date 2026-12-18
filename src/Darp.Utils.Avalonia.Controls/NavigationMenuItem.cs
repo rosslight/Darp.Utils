@@ -12,8 +12,12 @@ using global::Avalonia.VisualTree;
 /// <summary>
 /// A page in a <see cref="NavigationMenu"/>: an optional icon and the <see cref="ContentControl.Content"/> as label.
 /// While the menu is compact, only the icon is shown and the label is the tooltip, unless the app sets one.
-/// A custom template shows the label as tooltip of its part <c>PART_Root</c>.
 /// </summary>
+/// <remarks>
+/// The label is the tooltip of the template part <c>PART_Root</c>, which takes the placement and delays of the item.
+/// <see cref="ToolTip.TipProperty"/>, <see cref="ToolTip.IsOpenProperty"/> and the tooltip events of the item only concern
+/// the tooltip of the app.
+/// </remarks>
 [PseudoClasses(CompactPseudoClass)]
 [TemplatePart(LabelTipHostPart, typeof(Control))]
 public sealed class NavigationMenuItem : ListBoxItem
