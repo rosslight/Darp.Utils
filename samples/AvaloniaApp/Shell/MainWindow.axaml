@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="clr-namespace:AvaloniaApp.Shell"
+        xmlns:darp="https://github.com/rosslight/Darp.Utils"
         mc:Ignorable="d"
         d:DesignWidth="1000"
         d:DesignHeight="700"
@@ -28,8 +29,8 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1,1,0,0"
                 CornerRadius="8,0,0,0">
-            <!-- The view of the page is found by the ViewLocator -->
-            <ContentControl Content="{ReflectionBinding #Navigation.SelectedItem.Tag}" />
+            <!-- Dialogs cover the selected page while the navigation stays usable. -->
+            <darp:DialogScope Content="{ReflectionBinding #Navigation.SelectedItem.Tag}" />
         </Border>
     </Grid>
 </Window>

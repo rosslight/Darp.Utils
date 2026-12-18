@@ -2,11 +2,7 @@ namespace Darp.Utils.Dialog.Avalonia;
 
 using global::Avalonia;
 using global::Avalonia.Controls;
-using global::Avalonia.Controls.ApplicationLifetimes;
-using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Input;
-using global::Avalonia.Interactivity;
-using global::Avalonia.VisualTree;
 
 /// <summary>
 /// A dialog shown over a window with a title, content and up to three buttons, like the WinUI ContentDialog.
@@ -16,14 +12,11 @@ using global::Avalonia.VisualTree;
 /// </summary>
 internal sealed partial class ContentDialog : UserControl
 {
-    private TaskCompletionSource<ContentDialogResult>? _showing;
-    private TopLevel? _topLevel;
-    private IInputElement? _previousFocus;
+    private ContentDialogHost? _host;
 
     public ContentDialog()
     {
         InitializeComponent();
-        LosingFocus += OnLosingFocus;
         PrimaryButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Primary);
         SecondaryButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Secondary);
         CloseButton.Click += (_, _) => OnButtonClick(ContentDialogButton.Close);
@@ -78,48 +71,19 @@ internal sealed partial class ContentDialog : UserControl
     /// <returns> The result passed to <see cref="Close"/> </returns>
     public Task<ContentDialogResult> ShowAsync(TopLevel? topLevel)
     {
-        if (_showing is not null)
+        if (_host is not null)
             throw new InvalidOperationException("The dialog is already shown");
-        topLevel ??=
-            GetDefaultTopLevel() ?? throw new InvalidOperationException("There is no window to show the dialog over");
-        OverlayLayer overlayLayer =
-            OverlayLayer.GetOverlayLayer(topLevel)
-            ?? throw new InvalidOperationException("The window has no overlay layer to show the dialog in");
 
-        // The task is taken first, as the dialog can be closed while it is added
-        var showing = new TaskCompletionSource<ContentDialogResult>();
-        _showing = showing;
-        _topLevel = topLevel;
-        _previousFocus = topLevel.FocusManager?.GetFocusedElement();
-        topLevel.Closed += OnTopLevelClosed;
-        overlayLayer.Children.Add(this);
-        return showing.Task;
+        // Store the host before attaching, since an attach handler can close the dialog.
+        _host = ContentDialogHost.GetOrCreate(topLevel);
+        return _host.ShowAsync(this);
     }
 
     public void Close(ContentDialogResult result)
     {
-        if (_showing is not { } showing)
-            return;
-        _showing = null;
-        // Focus goes back only if this dialog has it, not e.g. a dialog shown over this one
-        var hasFocus =
-            _topLevel?.FocusManager?.GetFocusedElement() is not Visual focused
-            || focused == this
-            || this.IsVisualAncestorOf(focused);
-        _topLevel?.Closed -= OnTopLevelClosed;
-        _topLevel = null;
-        (this.GetVisualParent() as OverlayLayer)?.Children.Remove(this);
-        if (hasFocus)
-            _previousFocus?.Focus();
-        _previousFocus = null;
-        showing.SetResult(result);
-    }
-
-    protected override void OnLoaded(RoutedEventArgs e)
-    {
-        base.OnLoaded(e);
-        if (_showing is not null)
-            GetInitialFocus().Focus();
+        ContentDialogHost? host = _host;
+        _host = null;
+        host?.Close(this, result);
     }
 
     // The overlay layer places its children like a canvas. The dialog covers all of it
@@ -135,16 +99,13 @@ internal sealed partial class ContentDialog : UserControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || _showing is null)
+        if (e.Handled || _host is null)
             return;
         if (e.Key is Key.Tab && IsFocused)
         {
             // A control may have become focusable since the dialog took focus.
             e.Handled = true;
-            IInputElement? target = e.KeyModifiers.HasFlag(KeyModifiers.Shift)
-                ? FocusManager.FindLastFocusableElement(DialogBox)
-                : FocusManager.FindFirstFocusableElement(DialogBox);
-            target?.Focus(NavigationMethod.Tab, e.KeyModifiers);
+            FindTabStop(e.KeyModifiers)?.Focus(NavigationMethod.Tab, e.KeyModifiers);
         }
         else if (e.Key is Key.Escape && IsClosingOnEscape)
         {
@@ -161,40 +122,23 @@ internal sealed partial class ContentDialog : UserControl
         }
     }
 
-    private static TopLevel? GetDefaultTopLevel() =>
-        Application.Current?.ApplicationLifetime switch
-        {
-            IClassicDesktopStyleApplicationLifetime desktop => desktop.Windows.FirstOrDefault(x => x.IsActive)
-                ?? desktop.MainWindow,
-            ISingleViewApplicationLifetime singleView => TopLevel.GetTopLevel(singleView.MainView),
-            _ => null,
-        };
-
-    private void OnTopLevelClosed(object? sender, EventArgs e) => Close(ContentDialogResult.None);
-
-    private void OnLosingFocus(object? sender, FocusChangingEventArgs e)
-    {
-        // Keep the current tab stop when a backdrop click would focus the dialog itself.
-        if (e.NavigationMethod == NavigationMethod.Pointer && e.NewFocusedElement == this)
-            e.TryCancel();
-    }
+    internal IInputElement? FindTabStop(KeyModifiers modifiers) =>
+        modifiers.HasFlag(KeyModifiers.Shift)
+            ? FocusManager.FindLastFocusableElement(DialogBox)
+            : FocusManager.FindFirstFocusableElement(DialogBox);
 
     private void OnButtonClick(ContentDialogButton button)
     {
-        if (_showing is not null)
+        if (_host is not null)
             ButtonClick?.Invoke(button);
     }
 
-    // The content first, then the default button, then the other buttons, then the dialog itself to receive keys
-    private InputElement GetInitialFocus()
-    {
-        static bool CanFocus(InputElement? element) =>
-            element is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true };
-
-        return ContentHost.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(CanFocus)
-            ?? new[] { GetButton(DefaultButton), PrimaryButton, SecondaryButton, CloseButton }.FirstOrDefault(CanFocus)
-            ?? (InputElement)this;
-    }
+    internal IInputElement GetInitialFocus() =>
+        FocusManager.FindFirstFocusableElement(ContentHost)
+        ?? new[] { GetButton(DefaultButton), PrimaryButton, SecondaryButton, CloseButton }.FirstOrDefault(
+            ContentDialogHost.CanFocus
+        )
+        ?? (IInputElement)this;
 
     // Like WinUI, the buttons share the width equally. A single button takes the right half
     private void UpdateButtons()
