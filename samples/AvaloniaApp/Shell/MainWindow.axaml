@@ -31,7 +31,7 @@
                 BorderThickness="1,1,0,0"
                 CornerRadius="8,0,0,0">
             <!-- Dialogs cover the selected page while the navigation stays usable. -->
-            <darp:DialogScope Content="{ReflectionBinding #Navigation.SelectedItem.Tag}" />
+            <darp:DialogScope Content="{CompiledBinding #Navigation.((darp:NavigationMenuItem)SelectedItem).Tag}" />
         </Border>
     </Grid>
 </Window>
