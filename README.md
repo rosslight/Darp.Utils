@@ -195,8 +195,7 @@ Set `ExpandedModeThresholdWidth` and `CompactModeThresholdWidth` to change the w
                      ItemInvoked="OnItemInvoked" />
 ```
 ```csharp
-// Keeps the binding, unlike setting the property
-Navigation.SetCurrentValue(SelectingItemsControl.SelectedValueProperty, viewModel.CurrentRoute);
+Navigation.SelectedValue = viewModel.CurrentRoute;
 ```
 
 Calling `BringIntoView()` or setting `ScrollViewer.Offset` preserves a pause. Set `IsFollowing` to `true` to resume from code or a view model. The [sample](samples/AvaloniaApp/Features/Scrolling/ScrollingView.axaml) uses `Content` and the read-only `NewItemCount` to add a localized label.

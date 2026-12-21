@@ -114,6 +114,18 @@ public sealed class NavigationSplitViewTests
     }
 
     [AvaloniaFact]
+    public void PaneOverThePage_ShouldStillCloseOnAClick_AfterTheControlWasRemovedAndAddedAgain()
+    {
+        var shell = new Shell(Compact);
+        shell.Open();
+        shell.Reattach();
+        shell.View.IsPaneOpen.ShouldBeFalse();
+        shell.Open();
+        shell.Click(shell.PageButton);
+        shell.View.IsPaneOpen.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
     public void Escape_ShouldCloseThePaneOverThePage_AlsoWithTheFocusOutside()
     {
         var shell = new Shell(Minimal);
@@ -209,6 +221,14 @@ public sealed class NavigationSplitViewTests
         {
             _window.Width = width;
             Dispatcher.UIThread.RunJobs();
+            _window.UpdateLayout();
+        }
+
+        public void Reattach()
+        {
+            var panel = _window.Content.ShouldBeOfType<DockPanel>();
+            panel.Children.Remove(View);
+            panel.Children.Add(View);
             _window.UpdateLayout();
         }
 

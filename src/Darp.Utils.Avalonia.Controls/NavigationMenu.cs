@@ -42,8 +42,7 @@ public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeybo
     /// </summary>
     /// <remarks>
     /// The item is selected before the event. An app that can refuse to navigate, e.g. because of unsaved changes, has to put
-    /// the selection back. A binding of the selection does not, as its source did not change, and has to be kept with
-    /// <see cref="AvaloniaObject.SetCurrentValue{T}(StyledProperty{T}, T)"/>.
+    /// the selection back. A binding of the selection does not do that, as its source did not change.
     /// </remarks>
     public event EventHandler<NavigationMenuItemInvokedEventArgs>? ItemInvoked
     {

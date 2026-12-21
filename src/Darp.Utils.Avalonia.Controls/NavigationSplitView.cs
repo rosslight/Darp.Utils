@@ -17,7 +17,8 @@ using global::Avalonia.VisualTree;
 /// <see cref="SplitViewDisplayMode.CompactOverlay"/> or <see cref="SplitViewDisplayMode.Overlay"/>.
 /// The button that opens the pane belongs to the app, e.g. in its title bar, and calls <see cref="TogglePane"/>.
 /// A pane over the page closes when the menu in it navigates, on Escape and on a click on the page.
-/// The background, border and corners of the control are those of the page. The pane is always on the left.
+/// The background, border and corners of the control are those of the page.
+/// <see cref="SplitView.PanePlacement"/> has no effect: the pane is on the left, or on the right in a right-to-left layout.
 /// Requires <see cref="ControlStyles"/> to be added to the application styles.
 /// </remarks>
 [TemplatePart(PaneRootPart, typeof(Panel))]
@@ -77,6 +78,8 @@ public sealed partial class NavigationSplitView : SplitView
         _topLevel?.KeyDown -= OnTopLevelKeyDown;
         _topLevel = null;
         _focusedBeforeOpening = null;
+        // The base stops listening for clicks outside the pane and does not start again for a pane that is still open
+        ClosePaneOverPage();
         base.OnDetachedFromVisualTree(e);
     }
 

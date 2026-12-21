@@ -300,11 +300,14 @@ public sealed class NavigationMenuTests
             SelectedValueBinding = CompiledBinding.Create<NavigationMenuItem, object?>(item => item.Tag),
             Items = { home, settings },
         };
-        menu.Bind(SelectingItemsControl.SelectedValueProperty, app.GetObservable(Control.TagProperty));
+        menu.Bind(
+            SelectingItemsControl.SelectedValueProperty,
+            CompiledBinding.Create<Border, object?>(source => source.Tag, app, mode: BindingMode.OneWay)
+        );
         Window window = Show(menu);
         menu.SelectedItem.ShouldBeSameAs(home);
 
-        menu.ItemInvoked += (_, _) => menu.SetCurrentValue(SelectingItemsControl.SelectedValueProperty, app.Tag);
+        menu.ItemInvoked += (_, _) => menu.SelectedValue = app.Tag;
         Click(window, Center(window, settings), MouseButton.Left);
         menu.SelectedItem.ShouldBeSameAs(home);
 

@@ -77,6 +77,10 @@
                 <Setter Property="IsVisible" Value="False" />
             </Style>
         </Style>
+        <!-- UseLightDismissOverlayMode -->
+        <Style Selector="^:lightDismiss /template/ Border#DismissLayer">
+            <Setter Property="Background" Value="{DynamicResource SmokeFillColorDefaultBrush}" />
+        </Style>
         <Style Selector="^:overlay:open, ^:compactoverlay:open">
             <Setter Property="PaneBackground" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
             <Style Selector="^ /template/ Panel#PART_PaneRoot">
