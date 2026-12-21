@@ -316,6 +316,24 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
+    public void IconSpace_ShouldFollowTheResourcesOfTheApp()
+    {
+        var icon = new Border { Width = 24, Height = 24 };
+        var menu = new NavigationMenu { Items = { new NavigationMenuItem { Icon = icon } }, IsCompact = true };
+        Window window = Show(new StackPanel { Orientation = Orientation.Horizontal, Children = { menu } });
+        Viewbox holder = icon.FindAncestorOfType<Viewbox>().ShouldNotBeNull();
+        holder.Bounds.Size.ShouldBe(new Size(16, 16));
+
+        window.Resources["NavigationMenuItemIconSize"] = 30d;
+        window.Resources["NavigationMenuItemIconMargin"] = new Thickness(7, 0);
+        window.UpdateLayout();
+
+        holder.Bounds.Size.ShouldBe(new Size(30, 30));
+        menu.Bounds.Width.ShouldBe(52);
+        Center(menu, holder).X.ShouldBe(26);
+    }
+
+    [AvaloniaFact]
     public void Compact_ShouldShrinkToTheIconRailWithoutMovingTheIcons()
     {
         var icon = new Border { Width = 24, Height = 24 };

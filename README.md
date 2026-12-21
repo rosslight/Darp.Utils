@@ -149,7 +149,7 @@ A collection of classes and methods to help reduce the boilerplate when working 
 Fluent controls for Avalonia. They work with `Avalonia.Themes.Fluent2` and FluentAvalonia.
 
 - `NavigationSplitView` is the shell of an app: the pages in a pane, the selected page beside it. The pane follows the width: open, only the icons, or hidden. Narrow windows open it over the page. The button for that belongs to the app and calls `TogglePane`.
-- `NavigationMenu` lists the pages of an app, with optional icons and footer items. The arrow keys only move the focus. Handle `ItemInvoked` to navigate, also when the user picks the current page again. It also works without a `NavigationSplitView`, where `IsCompact` shows only the icons, with the labels as tooltips.
+- `NavigationMenu` lists the pages of an app, with optional icons and footer items. The arrow keys only move the focus. Handle `ItemInvoked` to navigate, also when the user picks the current page again. It also works without a `NavigationSplitView`, where `IsCompact` shows only the icons, with the labels as tooltips. Override the resources `NavigationMenuItemIconSize` and `NavigationMenuItemIconMargin` to change the size of the icons and the space around them.
 - `SettingsCard`, `SettingsExpander`: Settings controls like the ones of the Windows Community Toolkit
 - `ScrollToLatestButton` follows a `ListBox` or `TableView` as rows arrive. Click a row or scroll up to pause. To resume, click the chevron, press End, or scroll to the bottom with the mouse wheel, vertical scrollbar, or touch.
 
