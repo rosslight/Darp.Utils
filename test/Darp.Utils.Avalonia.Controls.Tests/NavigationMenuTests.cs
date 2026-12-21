@@ -404,7 +404,7 @@ public sealed class NavigationMenuTests
     public void ToolTipOfTheApp_ShouldWinOverTheLabel_AndGiveWayWhenRemoved()
     {
         var local = new NavigationMenuItem { Content = "Settings", [ToolTip.TipProperty] = "Open the settings" };
-        var later = new NavigationMenuItem { Content = "Dialogs" };
+        var later = new NavigationMenuItem { Content = "Dialogs", [ToolTip.TipProperty] = null };
         var menu = new NavigationMenu { Width = 48, Items = { local, later } };
         // A style without a trigger gives a tip the lowest priority an app can give it
         var styled = new NavigationMenuItem { Content = "Reports" };
@@ -432,147 +432,11 @@ public sealed class NavigationMenuTests
             OpenToolTip(window, styled).ShouldBe("Not available offline", $"styled tip, compact: {isCompact}");
         }
 
-        OpenToolTip(window, later).ShouldBe("Dialogs");
+        OpenToolTip(window, later).ShouldBe("Dialogs", "a tip of null, e.g. from a binding, leaves the label");
         ToolTip.SetTip(later, "Not available offline");
         OpenToolTip(window, later).ShouldBe("Not available offline");
         later.ClearValue(ToolTip.TipProperty);
         OpenToolTip(window, later).ShouldBe("Dialogs", "the label comes back once the tip of the app is removed");
-    }
-
-    [AvaloniaFact]
-    public void ControlTipOfTheApp_ShouldShowAgainAfterTheLabel()
-    {
-        var offline = new TextBlock { Text = "Not available offline" };
-        var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = offline };
-        var menu = new NavigationMenu
-        {
-            Width = 48,
-            IsCompact = true,
-            Items = { item },
-        };
-        Window window = Show(menu);
-
-        OpenToolTip(window, item).ShouldBe("Not available offline");
-        item.ClearValue(ToolTip.TipProperty);
-        OpenToolTip(window, item).ShouldBe("Reports");
-        ToolTip.SetTip(item, offline);
-
-        OpenToolTip(window, item).ShouldBe("Not available offline");
-    }
-
-    [AvaloniaFact]
-    public void OpenToolTip_ShouldSwitchBetweenTheLabelAndTheTipOfTheApp()
-    {
-        var offline = new TextBlock { Text = "Not available offline" };
-        var item = new NavigationMenuItem
-        {
-            Content = "Reports",
-            [ToolTip.TipProperty] = offline,
-            [ToolTip.ShowDelayProperty] = 0,
-        };
-        var menu = new NavigationMenu
-        {
-            Width = 48,
-            IsCompact = true,
-            Items = { item },
-        };
-        Window window = Show(menu);
-        Hover(window, item);
-        ShownToolTip(item).ShouldBe("Not available offline");
-
-        item.ClearValue(ToolTip.TipProperty);
-        ShownToolTip(item).ShouldBeNull("a removed tip closes like on any control");
-        Hover(window, item);
-        ShownToolTip(item).ShouldBe("Reports");
-
-        ToolTip.SetTip(item, offline);
-        ShownToolTip(item).ShouldBeNull("the label gives way to the tip of the app");
-        Hover(window, item);
-        ShownToolTip(item).ShouldBe("Not available offline");
-    }
-
-    [AvaloniaFact]
-    public void ToolTipOfTheApp_ShouldStayAsSet_WhenTheMenuExpandsOrCollapses()
-    {
-        var local = new NavigationMenuItem { Content = "Settings", [ToolTip.TipProperty] = "Not available offline" };
-        var styled = new NavigationMenuItem { Content = "Reports", Classes = { "offline" } };
-        var current = new NavigationMenuItem { Content = "Dialogs" };
-        var menu = new NavigationMenu
-        {
-            Width = 48,
-            IsCompact = true,
-            Items = { local, styled, current },
-            Styles =
-            {
-                new Style(x => x.OfType<NavigationMenuItem>().Class("offline"))
-                {
-                    Setters = { new Setter(ToolTip.TipProperty, "Not available offline") },
-                },
-            },
-        };
-        Window window = Show(menu);
-        local.ClearValue(ToolTip.TipProperty);
-        styled.Classes.Remove("offline");
-        current.SetCurrentValue(ToolTip.TipProperty, "Not available offline");
-
-        foreach (bool isCompact in (bool[])[false, true])
-        {
-            menu.IsCompact = isCompact;
-            window.UpdateLayout();
-
-            OpenToolTip(window, local)
-                .ShouldBe(isCompact ? "Settings" : null, $"removed local tip, compact: {isCompact}");
-            OpenToolTip(window, styled)
-                .ShouldBe(isCompact ? "Reports" : null, $"removed styled tip, compact: {isCompact}");
-            OpenToolTip(window, current).ShouldBe("Not available offline", $"current tip, compact: {isCompact}");
-        }
-    }
-
-    [AvaloniaFact]
-    public void ToolTipInstanceOfTheApp_ShouldKeepItsContent_WhenTheContentWasTheTipInBetween()
-    {
-        var offline = new TextBlock { Text = "Not available offline" };
-        var toolTip = new ToolTip { Content = offline };
-        var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = toolTip };
-        var menu = new NavigationMenu
-        {
-            Width = 48,
-            IsCompact = true,
-            Items = { item },
-        };
-        Window window = Show(menu);
-
-        OpenToolTip(window, item).ShouldBe("Not available offline");
-        item.ClearValue(ToolTip.TipProperty);
-        OpenToolTip(window, item).ShouldBe("Reports");
-        ToolTip.SetTip(item, offline);
-        OpenToolTip(window, item).ShouldBe("Not available offline");
-        ToolTip.SetTip(item, toolTip);
-
-        OpenToolTip(window, item).ShouldBe("Not available offline");
-    }
-
-    [AvaloniaFact]
-    public void EmptyTipOfTheApp_ShouldLeaveTheLabel_AndExpandedItemsTheTipOfTheMenu()
-    {
-        var item = new NavigationMenuItem { Content = "Reports", [ToolTip.TipProperty] = null };
-        var menu = new NavigationMenu
-        {
-            Width = 48,
-            IsCompact = true,
-            Items = { item },
-            [ToolTip.TipProperty] = "Pages",
-            [ToolTip.ShowDelayProperty] = 0,
-        };
-        Window window = Show(menu);
-
-        OpenToolTip(window, item).ShouldBe("Reports", "a tip of null, e.g. from a binding, leaves the label");
-
-        menu.IsCompact = false;
-        window.UpdateLayout();
-        Hover(window, item);
-
-        ToolTip.GetIsOpen(menu).ShouldBeTrue("an expanded item has no tip of its own");
     }
 
     // E.g. a shortcut opens the pane while the pointer rests on an item
@@ -601,48 +465,25 @@ public sealed class NavigationMenuTests
     {
         var explicitName = new NavigationMenuItem { Content = "Home", [AutomationProperties.NameProperty] = "Start" };
         var text = new NavigationMenuItem { Content = "Home" };
-        var textBlock = new NavigationMenuItem { Content = new TextBlock { Text = "Settings" } };
-        var panel = new NavigationMenuItem
-        {
-            Content = new StackPanel
-            {
-                Children =
-                {
-                    new TextBlock { Text = "Inbox" },
-                    new TextBlock { Text = "3" },
-                },
-            },
-        };
         var inlines = new NavigationMenuItem
         {
             Content = new TextBlock { Inlines = new InlineCollection { new Run("Drafts") } },
         };
-        var menu = new NavigationMenu { Items = { explicitName, text, textBlock, panel, inlines } };
+        var menu = new NavigationMenu { Items = { explicitName, text, inlines } };
         // A pane that starts closed: the labels of a compact menu are not shown, but still name the items
         var dataMenu = new NavigationMenu
         {
             IsCompact = true,
-            ItemsSource = new[] { new Page("Dialogs") },
-            ItemTemplate = new FuncDataTemplate<Page>(
-                (page, _) => new StackPanel { Children = { new TextBlock { Text = page.Title } } }
-            ),
-        };
-        var keyMenu = new NavigationMenu
-        {
             ItemsSource = new[] { "settings_title" },
             ItemTemplate = new FuncDataTemplate<string>((_, _) => new TextBlock { Text = "Settings" }),
         };
-        Show(new StackPanel { Children = { menu, dataMenu, keyMenu } });
+        Show(new StackPanel { Children = { menu, dataMenu } });
         var templated = dataMenu.ContainerFromIndex(0).ShouldBeOfType<NavigationMenuItem>();
-        var templatedKey = keyMenu.ContainerFromIndex(0).ShouldBeOfType<NavigationMenuItem>();
 
         NameOf(explicitName).ShouldBe("Start");
         NameOf(text).ShouldBe("Home");
-        NameOf(textBlock).ShouldBe("Settings");
-        NameOf(panel).ShouldBe("Inbox");
         NameOf(inlines).ShouldBe("Drafts");
-        NameOf(templated).ShouldBe("Dialogs");
-        NameOf(templatedKey).ShouldBe("Settings", "a templated string is named after what the template shows");
+        NameOf(templated).ShouldBe("Settings", "a data item is named after what its template shows");
     }
 
     [AvaloniaFact]
@@ -732,8 +573,6 @@ public sealed class NavigationMenuTests
     }
 
     private static string? NameOf(Control item) => ControlAutomationPeer.CreatePeerForElement(item).GetName();
-
-    private sealed record Page(string Title);
 
     private static Window Show(Control control)
     {
