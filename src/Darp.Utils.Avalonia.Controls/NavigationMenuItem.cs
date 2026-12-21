@@ -1,13 +1,16 @@
 namespace Darp.Utils.Avalonia.Controls;
 
+using System.Windows.Input;
 using global::Avalonia;
 using global::Avalonia.Automation.Peers;
 using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Data;
 using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
+using global::Avalonia.LogicalTree;
 using global::Avalonia.VisualTree;
 
 /// <summary>
@@ -21,7 +24,7 @@ using global::Avalonia.VisualTree;
 /// </remarks>
 [PseudoClasses(CompactPseudoClass)]
 [TemplatePart(LabelTipHostPart, typeof(Control))]
-public sealed partial class NavigationMenuItem : ListBoxItem
+public sealed partial class NavigationMenuItem : ListBoxItem, ICommandSource
 {
     private const string CompactPseudoClass = ":compact";
 
@@ -30,19 +33,63 @@ public sealed partial class NavigationMenuItem : ListBoxItem
 
     private ToolTip? _labelTip;
     private Control? _labelTipHost;
+    private IDisposable? _suspendedHotKey;
 
     /// <summary> The icon shown left of the label, e.g. a <see cref="PathIcon"/> </summary>
     [GeneratedStyledProperty]
     public partial object? Icon { get; set; }
 
-    /// <summary> The shortcut that invokes this item when the key press reaches the window unhandled </summary>
-    /// <remarks> Use a modifier or a function key. A plain letter can also trigger navigation while typing. </remarks>
-    [GeneratedStyledProperty]
+    /// <summary> The window shortcut that invokes this item, like <see cref="Button.HotKey"/> </summary>
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(HotKeyManager))]
     public partial KeyGesture? HotKey { get; set; }
 
     /// <summary> Whether the item is shown at the bottom of the menu, e.g. the settings </summary>
     [GeneratedStyledProperty]
     public partial bool IsFooter { get; set; }
+
+    ICommand ICommandSource.Command => InvokeCommand.Instance;
+
+    object ICommandSource.CommandParameter => this;
+
+    void ICommandSource.CanExecuteChanged(object sender, EventArgs e) { }
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        _suspendedHotKey?.Dispose();
+        _suspendedHotKey = null;
+        base.OnAttachedToLogicalTree(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        // Like Button, unregister on detach. A temporary override preserves changes to the gesture while detached.
+        if (HotKey is not null)
+            _suspendedHotKey = SetValue(HotKeyProperty, null, BindingPriority.Animation);
+        base.OnDetachedFromLogicalTree(e);
+    }
+
+    private sealed class InvokeCommand : ICommand
+    {
+        public static readonly InvokeCommand Instance = new();
+
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object? parameter) =>
+            parameter is NavigationMenuItem { IsVisible: true, Parent: NavigationMenu { IsVisible: true } menu }
+            && menu.IsAttachedToVisualTree();
+
+        public void Execute(object? parameter)
+        {
+            if (parameter is NavigationMenuItem { Parent: NavigationMenu menu } item)
+                menu.InvokeItem(item);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

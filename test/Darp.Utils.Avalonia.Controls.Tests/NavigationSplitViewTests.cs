@@ -89,7 +89,7 @@ public sealed class NavigationSplitViewTests
     }
 
     [AvaloniaFact]
-    public void HotKey_ShouldWorkWhenTheMenuWasAddedWhileThePaneWasHidden()
+    public void HotKey_ShouldWorkInAHiddenPane_AndCloseItWhenOpenOverThePage()
     {
         var shell = new Shell(Minimal);
         var item = new NavigationMenuItem { HotKey = new KeyGesture(Key.F2) };
@@ -101,26 +101,13 @@ public sealed class NavigationSplitViewTests
         shell.Press(Key.F2, PhysicalKey.F2);
 
         menu.SelectedItem.ShouldBeSameAs(item);
-        shell.View.IsPaneOpen.ShouldBeFalse();
-    }
-
-    [AvaloniaFact]
-    public void HotKey_ShouldWorkWithThePaneHidden_AndCloseItWhenOpenOverThePage()
-    {
-        var shell = new Shell(Minimal);
-        shell.Settings.HotKey = new KeyGesture(Key.F2);
-        shell.PageButton.Focus().ShouldBeTrue();
-
-        shell.Press(Key.F2, PhysicalKey.F2);
-
-        shell.Menu.SelectedItem.ShouldBeSameAs(shell.Settings);
         shell.PageButton.IsFocused.ShouldBeTrue();
         shell.View.IsPaneOpen.ShouldBeFalse();
 
         shell.Open();
         shell.Press(Key.F2, PhysicalKey.F2);
 
-        shell.View.IsPaneOpen.ShouldBeFalse();
+        shell.View.IsPaneOpen.ShouldBeFalse("invoking the selected page again closes the pane");
     }
 
     [AvaloniaFact]

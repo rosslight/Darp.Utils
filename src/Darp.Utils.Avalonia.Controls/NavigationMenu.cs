@@ -24,8 +24,6 @@ public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeybo
 {
     private const string CompactPseudoClass = ":compact";
 
-    private TopLevel? _topLevel;
-
     /// <summary> Defines the <see cref="ItemInvoked"/> event. </summary>
     public static readonly RoutedEvent<NavigationMenuItemInvokedEventArgs> ItemInvokedEvent = RoutedEvent.Register<
         NavigationMenu,
@@ -50,47 +48,6 @@ public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeybo
     {
         add => AddHandler(ItemInvokedEvent, value);
         remove => RemoveHandler(ItemInvokedEvent, value);
-    }
-
-    /// <inheritdoc/>
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        _topLevel = TopLevel.GetTopLevel(this);
-        _topLevel?.KeyDown += OnTopLevelKeyDown;
-    }
-
-    /// <inheritdoc/>
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        _topLevel?.KeyDown -= OnTopLevelKeyDown;
-        _topLevel = null;
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    // Let the focused control handle its own shortcuts first. A closed pane hides the menu but leaves
-    // its shortcuts available, so check the visibility of the item itself.
-    private void OnTopLevelKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (!IsVisible)
-            return;
-        // A menu added to a closed pane has not had a layout pass to create its item containers.
-        if (ItemsPanelRoot is null)
-        {
-            ApplyStyling();
-            ApplyTemplate();
-            Presenter?.ApplyTemplate();
-        }
-        if (ItemsPanelRoot is not { } panel)
-            return;
-        foreach (Control child in panel.Children)
-        {
-            if (child is NavigationMenuItem { IsVisible: true, HotKey: { } key } && key.Matches(e) && InvokeItem(child))
-            {
-                e.Handled = true;
-                return;
-            }
-        }
     }
 
     /// <inheritdoc/>
@@ -134,7 +91,8 @@ public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeybo
     /// <returns> Whether the item was invoked, which a disabled item is not </returns>
     internal bool InvokeItem(Control container)
     {
-        int index = IndexFromContainer(container);
+        // A declared item can receive its hotkey before a closed pane has laid out the menu.
+        int index = ItemsPanelRoot is null ? ItemsView.IndexOf(container) : IndexFromContainer(container);
         if (index < 0 || !container.IsEffectivelyEnabled)
             return false;
         object? item = ItemsView[index];
