@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.6.0](https://github.com/rosslight/Darp.Utils/compare/v2.5.2...v2.6.0) (2026-12-21)
+
+
+### Features
+
+* add NavigationMenu and the responsive NavigationSplitView ([#93](https://github.com/rosslight/Darp.Utils/issues/93)) ([41ea552](https://github.com/rosslight/Darp.Utils/commit/41ea55280ae96b36298c669fdd9878ae80d01c93))
+* require Avalonia 12.2.0 ([#91](https://github.com/rosslight/Darp.Utils/issues/91)) ([8779c25](https://github.com/rosslight/Darp.Utils/commit/8779c25b227b581612489a970776f49ebdc1cb68))
+* scope Avalonia dialogs and keep focus off covered content ([#92](https://github.com/rosslight/Darp.Utils/issues/92)) ([00570ae](https://github.com/rosslight/Darp.Utils/commit/00570aee1a72f429600b2953e31ecd114fa897e7))
+
+
+### Bug Fixes
+
+* keep Tab navigation inside Avalonia content dialogs ([#88](https://github.com/rosslight/Darp.Utils/issues/88)) ([a6f54a1](https://github.com/rosslight/Darp.Utils/commit/a6f54a114b0ba3a56f6fe25ab9296e5af72c68dc))
+
 ## [2.5.2](https://github.com/rosslight/Darp.Utils/compare/v2.5.1...v2.5.2) (2026-12-17)
 
 
