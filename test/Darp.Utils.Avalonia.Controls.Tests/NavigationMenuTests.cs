@@ -130,6 +130,46 @@ public sealed class NavigationMenuTests
     }
 
     [AvaloniaFact]
+    public void HotKey_ShouldInvokeTheDataItemOnlyWhenEnabled()
+    {
+        string[] pages = ["Home", "Settings"];
+        var menu = new NavigationMenu { ItemsSource = pages, SelectedIndex = 0 };
+        Window window = Show(menu);
+        var item = menu.ContainerFromIndex(1).ShouldBeOfType<NavigationMenuItem>();
+        HotKeyManager.SetHotKey(item, KeyGesture.Parse("Ctrl+K"));
+        ControlAutomationPeer.CreatePeerForElement(item).GetAcceleratorKey().ShouldBe("Ctrl+K");
+        var invoked = new List<object?>();
+        menu.ItemInvoked += (_, e) => invoked.Add(e.Item);
+
+        item.IsEnabled = false;
+        Press(window, Key.K, PhysicalKey.K, RawInputModifiers.Control);
+        menu.SelectedIndex.ShouldBe(0);
+        invoked.ShouldBeEmpty();
+
+        item.IsEnabled = true;
+        Press(window, Key.K, PhysicalKey.K, RawInputModifiers.Control);
+        menu.SelectedIndex.ShouldBe(1);
+        invoked.ShouldBe([pages[1]]);
+    }
+
+    [AvaloniaFact]
+    public void HotKey_ShouldUseTheNewGestureAfterReattaching()
+    {
+        var item = new NavigationMenuItem { HotKey = new KeyGesture(Key.F2) };
+        var menu = new NavigationMenu { Items = { item } };
+        Window window = Show(menu);
+        window.Content = null;
+        item.HotKey = new KeyGesture(Key.F3);
+        window.Content = menu;
+        window.UpdateLayout();
+
+        Press(window, Key.F2, PhysicalKey.F2);
+        menu.SelectedItem.ShouldBeNull();
+        Press(window, Key.F3, PhysicalKey.F3);
+        menu.SelectedItem.ShouldBeSameAs(item);
+    }
+
+    [AvaloniaFact]
     public void Click_ShouldSelectBeforeInvoking_AndInvokeAgainWithoutChangingSelection()
     {
         var item = new NavigationMenuItem { Content = "Home" };

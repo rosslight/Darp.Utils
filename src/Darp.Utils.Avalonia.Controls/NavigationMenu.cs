@@ -11,8 +11,8 @@ using global::Avalonia.VisualTree;
 
 /// <summary>
 /// The pages of an app as a vertical list of icons and labels, e.g. in the pane of a SplitView.
-/// The arrow keys only move the focus. A click, tap, Enter, Space or a screen reader invokes an item:
-/// the item is selected and <see cref="ItemInvoked"/> is raised.
+/// The arrow keys only move the focus. A click, tap, Enter, Space, a <see cref="NavigationMenuItem.HotKey"/> or
+/// a screen reader invokes an item. The menu selects the item and then raises <see cref="ItemInvoked"/>.
 /// </summary>
 /// <remarks>
 /// An app with its own navigation state navigates on <see cref="ItemInvoked"/> and sets the selection from that state.
@@ -91,7 +91,8 @@ public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeybo
     /// <returns> Whether the item was invoked, which a disabled item is not </returns>
     internal bool InvokeItem(Control container)
     {
-        int index = IndexFromContainer(container);
+        // A declared item can receive its hotkey before a closed pane has laid out the menu.
+        int index = ItemsPanelRoot is null ? ItemsView.IndexOf(container) : IndexFromContainer(container);
         if (index < 0 || !container.IsEffectivelyEnabled)
             return false;
         object? item = ItemsView[index];

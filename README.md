@@ -167,8 +167,8 @@ Example:
     <darp:NavigationSplitView Name="Shell">
         <darp:NavigationSplitView.Pane>
             <darp:NavigationMenu Name="Navigation" SelectedIndex="0">
-                <darp:NavigationMenuItem Icon="⌂" Content="Home" Tag="{Binding Home}" />
-                <darp:NavigationMenuItem Icon="⚙" Content="Settings" Tag="{Binding Settings}" IsFooter="True" />
+                <darp:NavigationMenuItem Icon="⌂" Content="Home" HotKey="Ctrl+H" Tag="{Binding Home}" />
+                <darp:NavigationMenuItem Icon="⚙" Content="Settings" HotKey="Ctrl+K" Tag="{Binding Settings}" IsFooter="True" />
             </darp:NavigationMenu>
         </darp:NavigationSplitView.Pane>
         <ContentControl Content="{Binding #Navigation.((darp:NavigationMenuItem)SelectedItem).Tag}" />
