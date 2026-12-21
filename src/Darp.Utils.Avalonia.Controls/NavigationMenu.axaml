@@ -8,6 +8,10 @@
         </controls:NavigationMenu>
     </Design.PreviewWith>
 
+    <!-- The space for the icons, for apps to override -->
+    <x:Double x:Key="NavigationMenuItemIconSize">16</x:Double>
+    <Thickness x:Key="NavigationMenuItemIconMargin">12,0</Thickness>
+
     <ControlTheme x:Key="{x:Type controls:NavigationMenu}" TargetType="controls:NavigationMenu">
         <Setter Property="Background" Value="Transparent" />
         <!-- The menu makes itself a single tab stop, see NavigationMenu. Once would skip the menu after the item it
@@ -53,7 +57,9 @@
                         ToolTip.BetweenShowDelay="{TemplateBinding (ToolTip.BetweenShowDelay)}">
                     <!-- Hit by the pointer also with themes that lack the brushes of the states below -->
                     <Grid ColumnDefinitions="Auto,*" Background="Transparent">
-                        <Viewbox Width="16" Height="16" Margin="12,0"
+                        <Viewbox Width="{DynamicResource NavigationMenuItemIconSize}"
+                                 Height="{DynamicResource NavigationMenuItemIconSize}"
+                                 Margin="{DynamicResource NavigationMenuItemIconMargin}"
                                  IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <ContentPresenter Content="{TemplateBinding Icon}" />
                         </Viewbox>
