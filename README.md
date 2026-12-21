@@ -148,6 +148,8 @@ A collection of classes and methods to help reduce the boilerplate when working 
 
 Fluent controls for Avalonia. They work with `Avalonia.Themes.Fluent2` and FluentAvalonia.
 
+- `NavigationSplitView` is the shell of an app: the pages in a pane, the selected page beside it. The pane follows the width: open, only the icons, or hidden. Narrow windows open it over the page. The button for that belongs to the app and calls `TogglePane`.
+- `NavigationMenu` lists the pages of an app, with optional icons and footer items. The arrow keys only move the focus. Handle `ItemInvoked` to navigate, also when the user picks the current page again. It also works without a `NavigationSplitView`, where `IsCompact` shows only the icons, with the labels as tooltips.
 - `SettingsCard`, `SettingsExpander`: Settings controls like the ones of the Windows Community Toolkit
 - `ScrollToLatestButton` follows a `ListBox` or `TableView` as rows arrive. Click a row or scroll up to pause. To resume, click the chevron, press End, or scroll to the bottom with the mouse wheel, vertical scrollbar, or touch.
 
@@ -160,6 +162,19 @@ Example:
     </Application.Styles>
 </Application>
 
+<DockPanel>
+    <Button DockPanel.Dock="Top" Content="☰" Command="{Binding #Shell.TogglePane}" />
+    <darp:NavigationSplitView Name="Shell">
+        <darp:NavigationSplitView.Pane>
+            <darp:NavigationMenu Name="Navigation" SelectedIndex="0">
+                <darp:NavigationMenuItem Icon="⌂" Content="Home" Tag="{Binding Home}" />
+                <darp:NavigationMenuItem Icon="⚙" Content="Settings" Tag="{Binding Settings}" IsFooter="True" />
+            </darp:NavigationMenu>
+        </darp:NavigationSplitView.Pane>
+        <ContentControl Content="{Binding #Navigation.((darp:NavigationMenuItem)SelectedItem).Tag}" />
+    </darp:NavigationSplitView>
+</DockPanel>
+
 <darp:SettingsExpander Header="Appearance">
     <darp:SettingsCard Header="Dark mode">
         <ToggleSwitch />
@@ -170,6 +185,17 @@ Example:
     <ListBox Name="Log" ItemsSource="{Binding Entries}" />
     <darp:ScrollToLatestButton Target="{Binding #Log}" AutomationProperties.Name="Follow latest" />
 </Grid>
+```
+
+Set `ExpandedModeThresholdWidth` and `CompactModeThresholdWidth` to change the widths at which the pane opens and hides. An app that navigates itself binds the selection to its current page and navigates on `ItemInvoked`. The item is already selected then, so if the app refuses to leave the page, it puts the selection back:
+```xml
+<darp:NavigationMenu Name="Navigation"
+                     SelectedValueBinding="{CompiledBinding Tag, DataType=darp:NavigationMenuItem}"
+                     SelectedValue="{CompiledBinding CurrentRoute, Mode=OneWay}"
+                     ItemInvoked="OnItemInvoked" />
+```
+```csharp
+Navigation.SelectedValue = viewModel.CurrentRoute;
 ```
 
 Calling `BringIntoView()` or setting `ScrollViewer.Offset` preserves a pause. Set `IsFollowing` to `true` to resume from code or a view model. The [sample](samples/AvaloniaApp/Features/Scrolling/ScrollingView.axaml) uses `Content` and the read-only `NewItemCount` to add a localized label.

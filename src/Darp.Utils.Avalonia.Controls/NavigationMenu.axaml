@@ -1,0 +1,92 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Darp.Utils.Avalonia.Controls">
+    <Design.PreviewWith>
+        <controls:NavigationMenu Width="240" Height="240" SelectedIndex="0">
+            <controls:NavigationMenuItem Icon="⌂" Content="Home" />
+            <controls:NavigationMenuItem Icon="⚙" Content="Settings" IsFooter="True" />
+        </controls:NavigationMenu>
+    </Design.PreviewWith>
+
+    <ControlTheme x:Key="{x:Type controls:NavigationMenu}" TargetType="controls:NavigationMenu">
+        <Setter Property="Background" Value="Transparent" />
+        <!-- The menu makes itself a single tab stop, see NavigationMenu. Once would skip the menu after the item it
+             remembers got disabled -->
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <controls:NavigationMenuPanel />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ScrollViewer Name="PART_ScrollViewer"
+                              Background="{TemplateBinding Background}"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ScrollViewer>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type controls:NavigationMenuItem}" TargetType="controls:NavigationMenuItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Margin" Value="4,2" />
+        <Setter Property="MinHeight" Value="36" />
+        <!-- Next to the item. The default offset is meant for tips that follow the pointer -->
+        <Setter Property="ToolTip.Placement" Value="Right" />
+        <Setter Property="ToolTip.VerticalOffset" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!-- Shows the label as tooltip while compact, placed and delayed like the tips of the item -->
+                <Border Name="PART_Root"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        ToolTip.Placement="{TemplateBinding (ToolTip.Placement)}"
+                        ToolTip.HorizontalOffset="{TemplateBinding (ToolTip.HorizontalOffset)}"
+                        ToolTip.VerticalOffset="{TemplateBinding (ToolTip.VerticalOffset)}"
+                        ToolTip.CustomPopupPlacementCallback="{TemplateBinding (ToolTip.CustomPopupPlacementCallback)}"
+                        ToolTip.ShowDelay="{TemplateBinding (ToolTip.ShowDelay)}"
+                        ToolTip.BetweenShowDelay="{TemplateBinding (ToolTip.BetweenShowDelay)}">
+                    <!-- Hit by the pointer also with themes that lack the brushes of the states below -->
+                    <Grid ColumnDefinitions="Auto,*" Background="Transparent">
+                        <Viewbox Width="16" Height="16" Margin="12,0"
+                                 IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <ContentPresenter Content="{TemplateBinding Icon}" />
+                        </Viewbox>
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1"
+                                          Padding="8,0" VerticalAlignment="Center"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <Border Grid.ColumnSpan="2" Width="3" Height="16" CornerRadius="2"
+                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                IsVisible="{TemplateBinding IsSelected}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover, ^:selected">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="^:pressed, ^:selected:pointerover">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+        </Style>
+        <!-- A compact menu shows only the icons, with the labels as tooltips, also of disabled items. Not set on the item,
+             whose tip of the app shows like on any other control -->
+        <Style Selector="^:compact /template/ Border#PART_Root">
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+        </Style>
+        <!-- Without width and transparent, but not invisible: the label still builds its content, which names the item -->
+        <Style Selector="^:compact /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Width" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

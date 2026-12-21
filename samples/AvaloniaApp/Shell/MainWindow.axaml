@@ -2,8 +2,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:shell="clr-namespace:AvaloniaApp.Shell"
         xmlns:darp="https://github.com/rosslight/Darp.Utils"
+        xmlns:icons="clr-namespace:FluentIcons.Avalonia.Markup;assembly=FluentIcons.Avalonia"
+        xmlns:shell="clr-namespace:AvaloniaApp.Shell"
         mc:Ignorable="d"
         d:DesignWidth="1000"
         d:DesignHeight="700"
@@ -11,26 +12,43 @@
         x:DataType="shell:MainWindowViewModel"
         Icon="/Assets/avalonia-logo.ico"
         Title="{CompiledBinding I18N.App_Title}"
-        Width="1000"
+        Width="1100"
         Height="700"
-        MinWidth="640"
+        MinWidth="360"
         MinHeight="300"
         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-    <!-- A pane with the pages on the left, the selected page on a raised layer on the right -->
-    <Grid ColumnDefinitions="220,*">
-        <ListBox Name="Navigation" Classes="navigation" Margin="4,8" SelectedIndex="0">
-            <ListBoxItem Content="{CompiledBinding I18N.Settings_Title}" Tag="{CompiledBinding Settings}" />
-            <ListBoxItem Content="{CompiledBinding I18N.Scrolling_Title}" Tag="{CompiledBinding Scrolling}" />
-            <ListBoxItem Content="{CompiledBinding I18N.Validation_Title}" Tag="{CompiledBinding Validation}" />
-            <ListBoxItem Content="{CompiledBinding I18N.Dialogs_Title}" Tag="{CompiledBinding Dialogs}" />
-        </ListBox>
-        <Border Grid.Column="1"
-                Background="{DynamicResource LayerFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1,1,0,0"
-                CornerRadius="8,0,0,0">
+
+    <Grid RowDefinitions="Auto,*">
+        <Button Width="40"
+                Height="36"
+                Margin="4"
+                Padding="0"
+                Background="Transparent"
+                BorderThickness="0"
+                Command="{CompiledBinding #Shell.TogglePane}"
+                ToolTip.Tip="{CompiledBinding I18N.Navigation_TogglePane}"
+                AutomationProperties.Name="{CompiledBinding I18N.Navigation_TogglePane}"
+                Content="{icons:SymbolIcon Symbol=Navigation, FontSize=16}" />
+        <darp:NavigationSplitView Name="Shell" Grid.Row="1" OpenPaneLength="220">
+            <darp:NavigationSplitView.Pane>
+                <darp:NavigationMenu Name="Navigation" SelectedIndex="0">
+                    <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=ArrowAutofitDown}"
+                                             Content="{CompiledBinding I18N.Scrolling_Title}"
+                                             Tag="{CompiledBinding Scrolling}" />
+                    <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=CheckmarkCircle}"
+                                             Content="{CompiledBinding I18N.Validation_Title}"
+                                             Tag="{CompiledBinding Validation}" />
+                    <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=Window}"
+                                             Content="{CompiledBinding I18N.Dialogs_Title}"
+                                             Tag="{CompiledBinding Dialogs}" />
+                    <darp:NavigationMenuItem IsFooter="True"
+                                             Icon="{icons:SymbolIcon Symbol=Settings}"
+                                             Content="{CompiledBinding I18N.Settings_Title}"
+                                             Tag="{CompiledBinding Settings}" />
+                </darp:NavigationMenu>
+            </darp:NavigationSplitView.Pane>
             <!-- Dialogs cover the selected page while the navigation stays usable. -->
-            <darp:DialogScope Content="{ReflectionBinding #Navigation.SelectedItem.Tag}" />
-        </Border>
+            <darp:DialogScope Content="{CompiledBinding #Navigation.((darp:NavigationMenuItem)SelectedItem).Tag}" />
+        </darp:NavigationSplitView>
     </Grid>
 </Window>

@@ -25,13 +25,13 @@
                                        Description="{CompiledBinding I18N.Settings_Theme_Description}">
                         <ComboBox ItemsSource="{CompiledBinding Themes}"
                                   SelectedItem="{CompiledBinding Theme}"
-                                  DisplayMemberBinding="{ReflectionBinding Name}" />
+                                  DisplayMemberBinding="{CompiledBinding Name, DataType=vm:SettingOption}" />
                     </darp:SettingsCard>
                     <darp:SettingsCard Header="{CompiledBinding I18N.Settings_Language_Header}"
                                        Description="{CompiledBinding I18N.Settings_Language_Description}">
                         <ComboBox ItemsSource="{CompiledBinding Languages}"
                                   SelectedItem="{CompiledBinding Language}"
-                                  DisplayMemberBinding="{ReflectionBinding Name}" />
+                                  DisplayMemberBinding="{CompiledBinding Name, DataType=vm:SettingOption}" />
                     </darp:SettingsCard>
                 </StackPanel>
             </HeaderedContentControl>

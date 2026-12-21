@@ -48,10 +48,4 @@
             </ControlTemplate>
         </Setter>
     </Style>
-
-    <!-- The pages of the window. The list has no surface of its own -->
-    <Style Selector="ListBox.navigation">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
 </Styles>
