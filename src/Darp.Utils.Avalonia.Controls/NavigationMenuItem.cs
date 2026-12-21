@@ -6,6 +6,7 @@ using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Metadata;
 using global::Avalonia.Controls.Primitives;
+using global::Avalonia.Input;
 using global::Avalonia.Interactivity;
 using global::Avalonia.VisualTree;
 
@@ -33,6 +34,11 @@ public sealed partial class NavigationMenuItem : ListBoxItem
     /// <summary> The icon shown left of the label, e.g. a <see cref="PathIcon"/> </summary>
     [GeneratedStyledProperty]
     public partial object? Icon { get; set; }
+
+    /// <summary> The shortcut that invokes this item when the key press reaches the window unhandled </summary>
+    /// <remarks> Use a modifier or a function key. A plain letter can also trigger navigation while typing. </remarks>
+    [GeneratedStyledProperty]
+    public partial KeyGesture? HotKey { get; set; }
 
     /// <summary> Whether the item is shown at the bottom of the menu, e.g. the settings </summary>
     [GeneratedStyledProperty]
@@ -105,6 +111,12 @@ public sealed partial class NavigationMenuItem : ListBoxItem
 
         // The base names a control after its type and some data items after ToString, so the item is named after its label
         protected override string? GetNameCore() => SettingsCard.GetAutomationName(_owner, _owner.GetLabelText());
+
+        protected override string? GetAcceleratorKeyCore()
+        {
+            string? key = base.GetAcceleratorKeyCore();
+            return string.IsNullOrWhiteSpace(key) ? _owner.HotKey?.ToString() : key;
+        }
 
         public void Invoke()
         {

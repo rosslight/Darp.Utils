@@ -11,8 +11,8 @@ using global::Avalonia.VisualTree;
 
 /// <summary>
 /// The pages of an app as a vertical list of icons and labels, e.g. in the pane of a SplitView.
-/// The arrow keys only move the focus. A click, tap, Enter, Space or a screen reader invokes an item:
-/// the item is selected and <see cref="ItemInvoked"/> is raised.
+/// The arrow keys only move the focus. A click, tap, Enter, Space, a <see cref="NavigationMenuItem.HotKey"/> or
+/// a screen reader invokes an item. The menu selects the item and then raises <see cref="ItemInvoked"/>.
 /// </summary>
 /// <remarks>
 /// An app with its own navigation state navigates on <see cref="ItemInvoked"/> and sets the selection from that state.
@@ -23,6 +23,8 @@ using global::Avalonia.VisualTree;
 public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavigation
 {
     private const string CompactPseudoClass = ":compact";
+
+    private TopLevel? _topLevel;
 
     /// <summary> Defines the <see cref="ItemInvoked"/> event. </summary>
     public static readonly RoutedEvent<NavigationMenuItemInvokedEventArgs> ItemInvokedEvent = RoutedEvent.Register<
@@ -48,6 +50,47 @@ public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeybo
     {
         add => AddHandler(ItemInvokedEvent, value);
         remove => RemoveHandler(ItemInvokedEvent, value);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _topLevel = TopLevel.GetTopLevel(this);
+        _topLevel?.KeyDown += OnTopLevelKeyDown;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _topLevel?.KeyDown -= OnTopLevelKeyDown;
+        _topLevel = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    // Let the focused control handle its own shortcuts first. A closed pane hides the menu but leaves
+    // its shortcuts available, so check the visibility of the item itself.
+    private void OnTopLevelKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!IsVisible)
+            return;
+        // A menu added to a closed pane has not had a layout pass to create its item containers.
+        if (ItemsPanelRoot is null)
+        {
+            ApplyStyling();
+            ApplyTemplate();
+            Presenter?.ApplyTemplate();
+        }
+        if (ItemsPanelRoot is not { } panel)
+            return;
+        foreach (Control child in panel.Children)
+        {
+            if (child is NavigationMenuItem { IsVisible: true, HotKey: { } key } && key.Matches(e) && InvokeItem(child))
+            {
+                e.Handled = true;
+                return;
+            }
+        }
     }
 
     /// <inheritdoc/>
