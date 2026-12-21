@@ -7,8 +7,10 @@ using global::Avalonia.Automation.Provider;
 using global::Avalonia.Controls;
 using global::Avalonia.Controls.Documents;
 using global::Avalonia.Controls.Presenters;
+using global::Avalonia.Controls.Primitives;
 using global::Avalonia.Controls.Primitives.PopupPositioning;
 using global::Avalonia.Controls.Templates;
+using global::Avalonia.Data;
 using global::Avalonia.Headless;
 using global::Avalonia.Headless.XUnit;
 using global::Avalonia.Input;
@@ -285,6 +287,29 @@ public sealed class NavigationMenuTests
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         invoked.Single().ShouldBeSameAs(pages[1]);
+    }
+
+    [AvaloniaFact]
+    public void SelectionBoundToTheApp_ShouldStayBound_WhenTheAppRefusesToNavigate()
+    {
+        var home = new NavigationMenuItem { Tag = "home" };
+        var settings = new NavigationMenuItem { Tag = "settings" };
+        var app = new Border { Tag = "home" };
+        var menu = new NavigationMenu
+        {
+            SelectedValueBinding = CompiledBinding.Create<NavigationMenuItem, object?>(item => item.Tag),
+            Items = { home, settings },
+        };
+        menu.Bind(SelectingItemsControl.SelectedValueProperty, app.GetObservable(Control.TagProperty));
+        Window window = Show(menu);
+        menu.SelectedItem.ShouldBeSameAs(home);
+
+        menu.ItemInvoked += (_, _) => menu.SetCurrentValue(SelectingItemsControl.SelectedValueProperty, app.Tag);
+        Click(window, Center(window, settings), MouseButton.Left);
+        menu.SelectedItem.ShouldBeSameAs(home);
+
+        app.Tag = "settings";
+        menu.SelectedItem.ShouldBeSameAs(settings);
     }
 
     [AvaloniaFact]

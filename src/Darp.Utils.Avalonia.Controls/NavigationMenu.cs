@@ -20,15 +20,9 @@ using global::Avalonia.VisualTree;
 /// Requires <see cref="ControlStyles"/> to be added to the application styles.
 /// </remarks>
 [PseudoClasses(CompactPseudoClass)]
-public sealed class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavigation
+public sealed partial class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavigation
 {
     private const string CompactPseudoClass = ":compact";
-
-    /// <summary> Defines the <see cref="IsCompact"/> property. </summary>
-    public static readonly StyledProperty<bool> IsCompactProperty = AvaloniaProperty.Register<NavigationMenu, bool>(
-        nameof(IsCompact),
-        inherits: true
-    );
 
     /// <summary> Defines the <see cref="ItemInvoked"/> event. </summary>
     public static readonly RoutedEvent<NavigationMenuItemInvokedEventArgs> ItemInvokedEvent = RoutedEvent.Register<
@@ -36,16 +30,21 @@ public sealed class NavigationMenu : SelectingItemsControl, ICustomKeyboardNavig
         NavigationMenuItemInvokedEventArgs
     >(nameof(ItemInvoked), RoutingStrategies.Bubble);
 
-    /// <summary> Whether only the icons are shown, with the labels as tooltips, e.g. while the pane is closed </summary>
-    public bool IsCompact
-    {
-        get => GetValue(IsCompactProperty);
-        set => SetValue(IsCompactProperty, value);
-    }
+    /// <summary>
+    /// Whether only the icons are shown, with the labels as tooltips. A <see cref="NavigationSplitView"/> sets this for the
+    /// menu in its pane.
+    /// </summary>
+    [GeneratedStyledProperty(Inherits = true)]
+    public partial bool IsCompact { get; set; }
 
     /// <summary>
     /// Raised when the user invokes an item, also when it is already selected. Setting the selection from code never raises it.
     /// </summary>
+    /// <remarks>
+    /// The item is selected before the event. An app that can refuse to navigate, e.g. because of unsaved changes, has to put
+    /// the selection back. A binding of the selection does not, as its source did not change, and has to be kept with
+    /// <see cref="AvaloniaObject.SetCurrentValue{T}(StyledProperty{T}, T)"/>.
+    /// </remarks>
     public event EventHandler<NavigationMenuItemInvokedEventArgs>? ItemInvoked
     {
         add => AddHandler(ItemInvokedEvent, value);

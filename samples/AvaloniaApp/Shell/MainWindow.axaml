@@ -17,72 +17,38 @@
         MinWidth="360"
         MinHeight="300"
         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-    <Window.Styles>
-        <!-- A pane over the page is raised above it -->
-        <Style Selector="SplitView:open:compactoverlay Border#PaneSurface">
-            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,1,0" />
-        </Style>
-    </Window.Styles>
 
-    <!-- The pages on the left, the selected page on a raised layer on the right. How the pane shows depends on the width
-         of the window, see MainWindow.OnSizeChanged -->
-    <Panel>
-        <!-- Before the split view to come first on Tab, above it to stay visible while the pane is hidden -->
-        <Button Name="PaneToggle"
-                ZIndex="1"
-                Width="40"
+    <Grid RowDefinitions="Auto,*">
+        <Button Width="40"
                 Height="36"
-                Margin="4,8,0,0"
+                Margin="4"
                 Padding="0"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Top"
                 Background="Transparent"
                 BorderThickness="0"
-                Click="OnTogglePane"
+                Command="{CompiledBinding #Shell.TogglePane}"
                 ToolTip.Tip="{CompiledBinding I18N.Navigation_TogglePane}"
                 AutomationProperties.Name="{CompiledBinding I18N.Navigation_TogglePane}"
                 Content="{icons:SymbolIcon Symbol=Navigation, FontSize=16}" />
-        <SplitView Name="Shell"
-                   DisplayMode="CompactInline"
-                   IsPaneOpen="True"
-                   OpenPaneLength="220"
-                   CompactPaneLength="48"
-                   PaneBackground="Transparent"
-                   PaneClosed="OnPaneClosed">
-            <SplitView.Pane>
-                <Border Name="PaneSurface">
-                    <!-- Below the toggle, which stays visible while the pane is hidden -->
-                    <darp:NavigationMenu Name="Navigation"
-                                         Margin="0,48,0,8"
-                                         SelectedIndex="0"
-                                         IsCompact="{CompiledBinding !#Shell.IsPaneOpen}"
-                                         ItemInvoked="OnPageInvoked">
-                        <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=ArrowAutofitDown}"
-                                                 Content="{CompiledBinding I18N.Scrolling_Title}"
-                                                 Tag="{CompiledBinding Scrolling}" />
-                        <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=CheckmarkCircle}"
-                                                 Content="{CompiledBinding I18N.Validation_Title}"
-                                                 Tag="{CompiledBinding Validation}" />
-                        <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=Window}"
-                                                 Content="{CompiledBinding I18N.Dialogs_Title}"
-                                                 Tag="{CompiledBinding Dialogs}" />
-                        <darp:NavigationMenuItem IsFooter="True"
-                                                 Icon="{icons:SymbolIcon Symbol=Settings}"
-                                                 Content="{CompiledBinding I18N.Settings_Title}"
-                                                 Tag="{CompiledBinding Settings}" />
-                    </darp:NavigationMenu>
-                </Border>
-            </SplitView.Pane>
-            <Border Name="Page"
-                    Background="{DynamicResource LayerFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1,1,0,0"
-                    CornerRadius="8,0,0,0">
-                <!-- Dialogs cover the selected page while the navigation stays usable. -->
-                <darp:DialogScope Content="{CompiledBinding #Navigation.((darp:NavigationMenuItem)SelectedItem).Tag}" />
-            </Border>
-        </SplitView>
-    </Panel>
+        <darp:NavigationSplitView Name="Shell" Grid.Row="1" OpenPaneLength="220">
+            <darp:NavigationSplitView.Pane>
+                <darp:NavigationMenu Name="Navigation" SelectedIndex="0">
+                    <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=ArrowAutofitDown}"
+                                             Content="{CompiledBinding I18N.Scrolling_Title}"
+                                             Tag="{CompiledBinding Scrolling}" />
+                    <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=CheckmarkCircle}"
+                                             Content="{CompiledBinding I18N.Validation_Title}"
+                                             Tag="{CompiledBinding Validation}" />
+                    <darp:NavigationMenuItem Icon="{icons:SymbolIcon Symbol=Window}"
+                                             Content="{CompiledBinding I18N.Dialogs_Title}"
+                                             Tag="{CompiledBinding Dialogs}" />
+                    <darp:NavigationMenuItem IsFooter="True"
+                                             Icon="{icons:SymbolIcon Symbol=Settings}"
+                                             Content="{CompiledBinding I18N.Settings_Title}"
+                                             Tag="{CompiledBinding Settings}" />
+                </darp:NavigationMenu>
+            </darp:NavigationSplitView.Pane>
+            <!-- Dialogs cover the selected page while the navigation stays usable. -->
+            <darp:DialogScope Content="{CompiledBinding #Navigation.((darp:NavigationMenuItem)SelectedItem).Tag}" />
+        </darp:NavigationSplitView>
+    </Grid>
 </Window>

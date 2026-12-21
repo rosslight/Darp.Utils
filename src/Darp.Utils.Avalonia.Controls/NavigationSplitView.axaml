@@ -1,0 +1,103 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Darp.Utils.Avalonia.Controls">
+    <Design.PreviewWith>
+        <controls:NavigationSplitView Width="1100" Height="300" OpenPaneLength="220">
+            <controls:NavigationSplitView.Pane>
+                <controls:NavigationMenu SelectedIndex="0">
+                    <controls:NavigationMenuItem Icon="⌂" Content="Home" />
+                    <controls:NavigationMenuItem Icon="⚙" Content="Settings" IsFooter="True" />
+                </controls:NavigationMenu>
+            </controls:NavigationSplitView.Pane>
+            <TextBlock Margin="36" Text="Home" />
+        </controls:NavigationSplitView>
+    </Design.PreviewWith>
+
+    <!-- Has its own template, as the one of the Fluent 2 theme leaves the pane hidden after DisplayMode was Overlay -->
+    <ControlTheme x:Key="{x:Type controls:NavigationSplitView}" TargetType="controls:NavigationSplitView">
+        <Setter Property="PaneBackground" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1,1,0,0" />
+        <Setter Property="CornerRadius" Value="8,0,0,0" />
+        <!-- The shadow of the pane stays off what is around the control, e.g. the title bar -->
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{Binding TemplateSettings.PaneColumnGridLength, RelativeSource={RelativeSource TemplatedParent}}" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Before the page on Tab, but above it -->
+                    <Panel Name="PART_PaneRoot" ZIndex="2" HorizontalAlignment="Left">
+                        <!-- Apart from the border, as a border on a single side draws no shadow -->
+                        <Border Name="PaneSurface" Background="{TemplateBinding PaneBackground}" />
+                        <ContentPresenter Name="PART_PanePresenter"
+                                          Padding="0,4"
+                                          BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                          ClipToBounds="True"
+                                          Content="{TemplateBinding Pane}"
+                                          ContentTemplate="{TemplateBinding PaneTemplate}" />
+                    </Panel>
+                    <Border Grid.Column="1"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Border>
+                    <!-- A click on the page only closes the pane over it -->
+                    <Border Name="DismissLayer" Grid.ColumnSpan="2" ZIndex="1" Background="Transparent" IsVisible="False" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:open /template/ Panel#PART_PaneRoot">
+            <Setter Property="Width" Value="{Binding OpenPaneLength, RelativeSource={RelativeSource TemplatedParent}}" />
+        </Style>
+        <Style Selector="^:closed">
+            <Style Selector="^ /template/ Panel#PART_PaneRoot">
+                <Setter Property="Width" Value="{Binding TemplateSettings.ClosedPaneWidth, RelativeSource={RelativeSource TemplatedParent}}" />
+            </Style>
+            <Style Selector="^ /template/ ContentPresenter#PART_PanePresenter">
+                <Setter Property="controls:NavigationMenu.IsCompact" Value="True" />
+            </Style>
+        </Style>
+        <!-- Without the pane, the page reaches to the left edge -->
+        <Style Selector="^:overlay">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <!-- Hidden also from Tab -->
+            <Style Selector="^:closed /template/ Panel#PART_PaneRoot">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+        <Style Selector="^:overlay:open, ^:compactoverlay:open">
+            <Setter Property="PaneBackground" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+            <Style Selector="^ /template/ Panel#PART_PaneRoot">
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+                <!-- Only opening over the page is animated. When the control gets narrow, the page takes the space of the
+                     pane at once, so that a pane that closes slowly would cover it -->
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <DoubleTransition Property="Width" Duration="0:0:0.2" Easing="0.1,0.9,0.2,1" />
+                    </Transitions>
+                </Setter>
+            </Style>
+            <Style Selector="^ /template/ Border#PaneSurface">
+                <Setter Property="BoxShadow" Value="0 8 16 0 #24000000" />
+            </Style>
+            <Style Selector="^ /template/ ContentPresenter#PART_PanePresenter">
+                <Setter Property="BorderThickness" Value="0,0,1,0" />
+            </Style>
+            <Style Selector="^ /template/ Border#DismissLayer">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

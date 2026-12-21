@@ -20,40 +20,23 @@ using global::Avalonia.VisualTree;
 /// </remarks>
 [PseudoClasses(CompactPseudoClass)]
 [TemplatePart(LabelTipHostPart, typeof(Control))]
-public sealed class NavigationMenuItem : ListBoxItem
+public sealed partial class NavigationMenuItem : ListBoxItem
 {
     private const string CompactPseudoClass = ":compact";
 
     // The part that shows the label as tooltip while the menu is compact, usually the root of the template
     private const string LabelTipHostPart = "PART_Root";
 
-    /// <summary> Defines the <see cref="Icon"/> property. </summary>
-    public static readonly StyledProperty<object?> IconProperty = AvaloniaProperty.Register<
-        NavigationMenuItem,
-        object?
-    >(nameof(Icon));
-
-    /// <summary> Defines the <see cref="IsFooter"/> property. </summary>
-    public static readonly StyledProperty<bool> IsFooterProperty = AvaloniaProperty.Register<NavigationMenuItem, bool>(
-        nameof(IsFooter)
-    );
-
     private ToolTip? _labelTip;
     private Control? _labelTipHost;
 
     /// <summary> The icon shown left of the label, e.g. a <see cref="PathIcon"/> </summary>
-    public object? Icon
-    {
-        get => GetValue(IconProperty);
-        set => SetValue(IconProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object? Icon { get; set; }
 
     /// <summary> Whether the item is shown at the bottom of the menu, e.g. the settings </summary>
-    public bool IsFooter
-    {
-        get => GetValue(IsFooterProperty);
-        set => SetValue(IsFooterProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool IsFooter { get; set; }
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
