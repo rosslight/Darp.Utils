@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.7.0](https://github.com/rosslight/Darp.Utils/compare/v2.6.0...v2.7.0) (2026-12-21)
+
+
+### Features
+
+* let apps set the icon size and margin of NavigationMenu ([#95](https://github.com/rosslight/Darp.Utils/issues/95)) ([b4cbe40](https://github.com/rosslight/Darp.Utils/commit/b4cbe403fcf7122ac6ce71be14a450085488b262))
+
+
+### Bug Fixes
+
+* support hotkeys on NavigationMenuItem ([#94](https://github.com/rosslight/Darp.Utils/issues/94)) ([0032999](https://github.com/rosslight/Darp.Utils/commit/0032999273e05bc4681c570881d024b935a9ff91))
+
 ## [2.6.0](https://github.com/rosslight/Darp.Utils/compare/v2.5.2...v2.6.0) (2026-12-21)
 
 
