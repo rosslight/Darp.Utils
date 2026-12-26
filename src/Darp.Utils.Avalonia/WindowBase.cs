@@ -61,11 +61,15 @@ public abstract class WindowBase<TViewModel> : Window
         }
     }
 
-    /// <summary> The minimum time the splash screen is shown, so it does not just flicker </summary>
-    public TimeSpan MinimumSplashScreenTime { get; set; } = TimeSpan.FromMilliseconds(300);
+    /// <summary>
+    /// The minimum time the splash screen is shown before it fades.
+    /// Zero by default, so the content is shown as soon as it was loaded.
+    /// Set it if the splash screen of a window that loads fast should stay longer
+    /// </summary>
+    public TimeSpan MinimumSplashScreenTime { get; set; } = TimeSpan.Zero;
 
     /// <summary> The duration of the fade from the splash screen to the content. Zero shows the content without a fade </summary>
-    public TimeSpan SplashScreenFadeDuration { get; set; } = TimeSpan.FromMilliseconds(250);
+    public TimeSpan SplashScreenFadeDuration { get; set; } = TimeSpan.FromMilliseconds(120);
 
     /// <summary> The time provider of the splash screen timings </summary>
     public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
