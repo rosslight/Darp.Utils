@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/rosslight/Darp.Utils/compare/v2.7.0...v2.8.0) (2026-12-26)
+
+
+### Features
+
+* shorten the default splash screen of WindowBase ([#98](https://github.com/rosslight/Darp.Utils/issues/98)) ([5418f44](https://github.com/rosslight/Darp.Utils/commit/5418f44b4808b23b0deac0d941823bb1efcc47ba))
+
 ## [2.7.0](https://github.com/rosslight/Darp.Utils/compare/v2.6.0...v2.7.0) (2026-12-21)
 
 
